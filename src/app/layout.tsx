@@ -10,7 +10,6 @@ const montserrat = Montserrat({
 export const metadata: Metadata = {
   title: "SixLabs3D · Gestão",
   description: "Sistema de gestão da SixLabs3D",
-  icons: { icon: "/marca/icone.webp" },
 };
 
 export const viewport: Viewport = {
