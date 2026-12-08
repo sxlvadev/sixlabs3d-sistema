@@ -54,7 +54,12 @@ export async function salvarPedido(
   });
   if (error || !id) return { erro: "Não foi possível salvar o pedido." };
 
+  // aplica as regras de status (data de entrega real e baixa de filamento se já está pronto)
+  await supabase.rpc("mudar_status_pedido", { p_pedido: id, p_status: status });
+
   revalidatePath("/pedidos");
+  revalidatePath("/kanban");
+  revalidatePath("/filamentos");
   redirect(`/pedidos/${id}`);
 }
 
