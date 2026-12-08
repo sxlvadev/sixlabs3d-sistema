@@ -1,20 +1,77 @@
 @import "tailwindcss";
 
+/* dark: aplica quando o <html> tem a classe .dark (escolhida no seletor de tema) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Direção "oficina técnica": denso, linhas finas em vez de sombras, roxo só no que importa.
    Ver DESIGN.md. */
 @theme inline {
   --font-sans: var(--font-montserrat);
-  --color-roxo: #7137c8;
-  --color-roxo-escuro: #5a2ba3;
-  --color-roxo-claro: #f1ebfa;
-  --color-cinza: #434343;
-  --color-cinza-claro: #f5f5f4;
-  --color-linha: #e2e2e0;
+  /* cores semânticas: o valor real muda com o tema (claro/escuro) */
+  --color-roxo: var(--roxo);
+  --color-roxo-escuro: var(--roxo-escuro);
+  --color-roxo-claro: var(--roxo-claro);
+  --color-cinza: var(--tinta);
+  --color-cinza-claro: var(--fundo);
+  --color-linha: var(--linha);
+  --color-superficie: var(--superficie);
+}
+
+:root {
+  --roxo: #7137c8;
+  --roxo-escuro: #5a2ba3;
+  --roxo-claro: #f1ebfa;
+  --tinta: #434343;
+  --fundo: #f5f5f4;
+  --linha: #e2e2e0;
+  --superficie: #ffffff;
+  color-scheme: light;
+}
+
+/* Modo escuro: desenhado, não invertido. Quase-preto, texto quase-branco,
+   elevação pela claridade, fundos de alerta escurecidos e textos de alerta clareados. */
+:root.dark {
+  --roxo: #8b5ce0;
+  --roxo-escuro: #7137c8;
+  --roxo-claro: #2a2140;
+  --tinta: #e6e6e9;
+  --fundo: #121214;
+  --linha: #2d2d32;
+  --superficie: #1b1b1f;
+  color-scheme: dark;
+
+  --color-zinc-50: #222226;
+  --color-zinc-100: #27272c;
+  --color-zinc-200: #303036;
+  --color-zinc-300: #3f3f46;
+  --color-zinc-400: #5a5a63;
+
+  --color-red-50: #2a1517;
+  --color-red-100: #3a1b1e;
+  --color-red-200: #5a2529;
+  --color-red-300: #7c2f35;
+  --color-red-500: #e5484d;
+  --color-red-600: #dc3f45;
+  --color-red-700: #ff9592;
+  --color-red-800: #ffb8b5;
+
+  --color-green-50: #11241a;
+  --color-green-100: #143021;
+  --color-green-200: #1f4a33;
+  --color-green-700: #7ee2a8;
+  --color-green-800: #b4f0cc;
+
+  --color-amber-50: #2a210c;
+  --color-amber-100: #3a2c0e;
+  --color-amber-800: #f5cf6b;
+
+  --color-blue-100: #16264a;
+  --color-blue-800: #9cc2ff;
 }
 
 body {
-  background: #ffffff;
-  color: #434343;
+  background: var(--superficie);
+  color: var(--tinta);
   /* números alinhados em tabelas, totais e estoque */
   font-variant-numeric: tabular-nums;
 }

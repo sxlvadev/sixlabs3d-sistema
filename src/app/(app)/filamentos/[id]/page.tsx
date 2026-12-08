@@ -26,7 +26,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
       <FormFilamento filamento={f} />
       <AjusteEstoque id={f.id} />
 
-      <section className="rounded-lg bg-white p-4 md:p-6 border border-linha">
+      <section className="rounded-lg bg-superficie p-4 md:p-6 border border-linha">
         <h2 className="mb-2 font-semibold">Histórico</h2>
         {(movs ?? []).length === 0 ? (
           <p className="text-sm text-cinza/60">Sem movimentações.</p>

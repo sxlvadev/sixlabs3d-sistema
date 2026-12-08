@@ -11,7 +11,7 @@ import { FotoUpload } from "./FotoUpload";
 import { CATEGORIAS, type Produto } from "./tipos";
 
 const campo =
-  "mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
+  "mt-1 w-full rounded-lg border border-zinc-300 bg-superficie px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
 
 const n = (s: string) => {
   const v = Number(s.replace(",", "."));
@@ -53,7 +53,7 @@ export function FormProduto({
     <form action={acao} className="space-y-4">
       {produto && <input type="hidden" name="id" value={produto.id} />}
 
-      <section className="space-y-4 rounded-lg bg-white p-4 md:p-6 border border-linha">
+      <section className="space-y-4 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
         <label className="block text-sm font-medium">
           Nome *
           <input name="nome" required defaultValue={produto?.nome} className={campo} />
@@ -87,7 +87,7 @@ export function FormProduto({
         <FotoUpload inicial={produto?.foto_url ?? null} />
       </section>
 
-      <section className="space-y-4 rounded-lg bg-white p-4 md:p-6 border border-linha">
+      <section className="space-y-4 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
         <h2 className="font-semibold">Impressão</h2>
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-sm font-medium">
@@ -141,7 +141,7 @@ export function FormProduto({
         </div>
       </section>
 
-      <section className="space-y-3 rounded-lg bg-white p-4 md:p-6 border border-linha">
+      <section className="space-y-3 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
         <h2 className="font-semibold">Custo e preço (por unidade)</h2>
         {origem === "nenhum" && (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">

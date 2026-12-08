@@ -20,8 +20,8 @@ export type ProdutoParaPedido = {
 };
 
 const campo =
-  "mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
-const pequeno = "w-full rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm outline-none focus:border-roxo";
+  "mt-1 w-full rounded-lg border border-zinc-300 bg-superficie px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
+const pequeno = "w-full rounded-lg border border-zinc-300 bg-superficie px-2 py-2 text-sm outline-none focus:border-roxo";
 
 const novaChave = () => Math.random().toString(36).slice(2);
 const n = (s: string) => {
@@ -91,7 +91,7 @@ export function FormPedido({
       {pedido && <input type="hidden" name="id" value={pedido.id} />}
       <input type="hidden" name="itens" value={JSON.stringify(itens)} />
 
-      <section className="space-y-4 rounded-lg bg-white p-4 md:p-6 border border-linha">
+      <section className="space-y-4 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
         <label className="block text-sm font-medium">
           Cliente <span className="font-normal text-cinza/50">(opcional)</span>
           <div className="flex gap-2">
@@ -143,7 +143,7 @@ export function FormPedido({
         </div>
       </section>
 
-      <section className="space-y-3 rounded-lg bg-white p-4 md:p-6 border border-linha">
+      <section className="space-y-3 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
         <h2 className="font-semibold">Itens</h2>
 
         {itens.length === 0 && <p className="text-sm text-cinza/60">Nenhum item ainda.</p>}
@@ -272,7 +272,7 @@ export function FormPedido({
         )}
       </section>
 
-      <section className="space-y-2 rounded-lg bg-white p-4 md:p-6 border border-linha">
+      <section className="space-y-2 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
         <div className="flex justify-between text-sm">
           <span>Subtotal</span>
           <span>{reais(t.subtotal)}</span>
@@ -294,7 +294,7 @@ export function FormPedido({
         </div>
       </section>
 
-      <section className="rounded-lg bg-white p-4 md:p-6 border border-linha">
+      <section className="rounded-lg bg-superficie p-4 md:p-6 border border-linha">
         <label className="block text-sm font-medium">
           Observações
           <textarea name="observacoes" rows={3} defaultValue={pedido?.observacoes ?? ""} placeholder="Cores, personalização, endereço..." className={campo} />
@@ -307,7 +307,7 @@ export function FormPedido({
         <button disabled={salvando} className="flex-1 rounded-lg bg-roxo py-3 font-semibold text-white shadow-lg hover:bg-roxo-escuro disabled:opacity-60 md:flex-none md:px-10">
           {salvando ? "Salvando..." : "Salvar pedido"}
         </button>
-        <Link href="/pedidos" className="rounded-lg border border-zinc-300 bg-white px-5 py-3 font-medium shadow-lg">
+        <Link href="/pedidos" className="rounded-lg border border-zinc-300 bg-superficie px-5 py-3 font-medium shadow-lg">
           Cancelar
         </Link>
       </div>

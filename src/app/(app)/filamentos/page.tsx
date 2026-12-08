@@ -37,7 +37,7 @@ async function Carregar() {
       )}
 
       {ativos.length === 0 && (
-        <p className="rounded-lg bg-white p-8 text-center text-sm text-cinza/60 border border-linha">
+        <p className="rounded-lg bg-superficie p-8 text-center text-sm text-cinza/60 border border-linha">
           Nenhum filamento cadastrado ainda.
         </p>
       )}
@@ -45,7 +45,7 @@ async function Carregar() {
       <ul className="grid gap-2 md:grid-cols-2">
         {ativos.map((f) => (
           <li key={f.id}>
-            <Link href={`/filamentos/${f.id}`} className="block rounded-lg bg-white p-3 hover:ring-2 hover:ring-roxo/20 border border-linha">
+            <Link href={`/filamentos/${f.id}`} className="block rounded-lg bg-superficie p-3 hover:ring-2 hover:ring-roxo/20 border border-linha">
               <div className="flex items-center gap-2">
                 <span
                   className="h-5 w-5 shrink-0 rounded-full border border-zinc-300"
@@ -69,7 +69,7 @@ async function Carregar() {
       </ul>
 
       {inativos.length > 0 && (
-        <details className="rounded-lg bg-white p-3 text-sm border border-linha">
+        <details className="rounded-lg bg-superficie p-3 text-sm border border-linha">
           <summary className="cursor-pointer text-cinza/70">Rolos arquivados ({inativos.length})</summary>
           <ul className="mt-2 space-y-1">
             {inativos.map((f) => (
@@ -88,7 +88,7 @@ async function Carregar() {
 
 function Resumo({ titulo, valor, alerta }: { titulo: string; valor: string; alerta?: boolean }) {
   return (
-    <div className={`rounded-lg border p-3 ${alerta ? "border-red-200 bg-red-50 text-red-700" : "border-linha bg-white"}`}>
+    <div className={`rounded-lg border p-3 ${alerta ? "border-red-200 bg-red-50 text-red-700" : "border-linha bg-superficie"}`}>
       <p className="text-xs text-cinza/60">{titulo}</p>
       <p className="text-lg font-bold">{valor}</p>
     </div>

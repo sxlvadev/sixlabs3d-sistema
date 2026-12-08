@@ -37,7 +37,7 @@ export function ListaProdutos({ itens }: { itens: ItemCatalogo[] }) {
         value={busca}
         onChange={(e) => setBusca(e.target.value)}
         placeholder="Buscar produto"
-        className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 outline-none focus:border-roxo"
+        className="w-full rounded-lg border border-zinc-300 bg-superficie px-3 py-2.5 outline-none focus:border-roxo"
       />
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
         <Chip ativo={!cat} onClick={() => setCat("")}>Todos ({ativos.length})</Chip>
@@ -49,7 +49,7 @@ export function ListaProdutos({ itens }: { itens: ItemCatalogo[] }) {
       </div>
 
       {visiveis.length === 0 && (
-        <p className="rounded-lg bg-white p-8 text-center text-sm text-cinza/60 border border-linha">
+        <p className="rounded-lg bg-superficie p-8 text-center text-sm text-cinza/60 border border-linha">
           {ativos.length === 0 ? "Nenhum produto cadastrado ainda." : "Nada encontrado."}
         </p>
       )}
@@ -59,7 +59,7 @@ export function ListaProdutos({ itens }: { itens: ItemCatalogo[] }) {
           const margem = p.preco > 0 ? Math.round(((p.preco - p.custo) / p.preco) * 100) : 0;
           return (
             <li key={p.id}>
-              <Link href={`/catalogo/${p.id}`} className="block overflow-hidden rounded-lg bg-white hover:ring-2 hover:ring-roxo/20 border border-linha">
+              <Link href={`/catalogo/${p.id}`} className="block overflow-hidden rounded-lg bg-superficie hover:ring-2 hover:ring-roxo/20 border border-linha">
                 <div className="flex aspect-square items-center justify-center bg-zinc-100">
                   {p.foto_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -90,7 +90,7 @@ export function ListaProdutos({ itens }: { itens: ItemCatalogo[] }) {
       </ul>
 
       {arquivados.length > 0 && (
-        <details className="rounded-lg bg-white p-3 text-sm border border-linha">
+        <details className="rounded-lg bg-superficie p-3 text-sm border border-linha">
           <summary className="cursor-pointer text-cinza/70">Produtos arquivados ({arquivados.length})</summary>
           <ul className="mt-2 space-y-1">
             {arquivados.map((p) => (
@@ -110,7 +110,7 @@ function Chip({ ativo, onClick, children }: { ativo: boolean; onClick: () => voi
     <button
       type="button"
       onClick={onClick}
-      className={`shrink-0 rounded-md px-3 py-1.5 text-sm ${ativo ? "bg-roxo text-white" : "border border-linha bg-white text-cinza"}`}
+      className={`shrink-0 rounded-md px-3 py-1.5 text-sm ${ativo ? "bg-roxo text-white" : "border border-linha bg-superficie text-cinza"}`}
     >
       {children}
     </button>

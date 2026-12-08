@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Logo } from "@/components/Logo";
 import { useActionState } from "react";
 import { entrar } from "./actions";
 
@@ -11,16 +11,9 @@ export default function LoginPage() {
     <main className="flex flex-1 items-center justify-center bg-roxo-claro p-6">
       <form
         action={acao}
-        className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-8 shadow-lg"
+        className="w-full max-w-sm space-y-4 rounded-2xl bg-superficie p-8 shadow-lg"
       >
-        <Image
-          src="/marca/logo-horizontal.png"
-          alt="SixLabs3D"
-          width={240}
-          height={82}
-          className="mx-auto"
-          priority
-        />
+        <Logo width={240} height={82} className="mx-auto" priority />
         <p className="text-center text-sm text-cinza/70">Sistema de gestão</p>
 
         <label className="block text-sm font-medium">

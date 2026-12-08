@@ -43,3 +43,9 @@ Removido: emojis como ícones, sombras difusas em ~30 blocos, `rounded-xl`, faix
 - Botões encolhem para `scale(0.96)` ao pressionar (150ms ease-out, só scale/cor/opacidade); cards arrastáveis ficam de fora.
 - Alvos de toque: botões do Kanban ≥ 36×40px, do chat 40×40px.
 - Rejeitado de propósito: trocar bordas por sombras em cartões (a direção "oficina técnica" usa linha de 1px para estrutura; a skill aceita borda em UI densa).
+
+## Modo escuro (2026-12-08)
+- Tema escolhido em Claro / Escuro / Sistema (`components/SeletorTema.tsx`, menu lateral e tela "Mais"), salvo no `localStorage`; o script `SCRIPT_TEMA` aplica a classe `.dark` no `<html>` antes da hidratação.
+- Cores da marca são variáveis (`--roxo`, `--tinta`, `--fundo`, `--linha`, `--superficie`) trocadas em `:root.dark`. Use `bg-superficie` (nunca `bg-white`) para blocos.
+- No escuro, a paleta zinc/red/green/amber/blue do Tailwind é redefinida: fundos de alerta escurecidos, textos de alerta clareados. Roxo fica um pouco mais claro (#8b5ce0) para manter contraste.
+- Logo: `components/Logo.tsx` troca para `logo-horizontal-escuro.png` ("Labs3D" claro). O PDF do orçamento continua sempre claro.

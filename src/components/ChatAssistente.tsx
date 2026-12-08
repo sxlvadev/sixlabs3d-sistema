@@ -74,7 +74,7 @@ export function ChatAssistente() {
   return (
     <section
       aria-label="Assistente de pedidos"
-      className={`${posicao} flex h-[min(520px,calc(100dvh-7rem))] w-[min(380px,calc(100vw-1.5rem))] origin-bottom-right flex-col overflow-hidden rounded-lg border border-linha bg-white shadow-xl`}
+      className={`${posicao} flex h-[min(520px,calc(100dvh-7rem))] w-[min(380px,calc(100vw-1.5rem))] origin-bottom-right flex-col overflow-hidden rounded-lg border border-linha bg-superficie shadow-xl`}
     >
       <header className="flex items-center gap-2 border-b border-linha px-3 py-2">
         <Sparkles className="size-4 text-roxo" strokeWidth={2} aria-hidden />

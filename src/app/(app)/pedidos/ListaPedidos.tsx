@@ -44,7 +44,7 @@ export function ListaPedidos({ pedidos, hoje }: { pedidos: LinhaPedido[]; hoje: 
       </div>
 
       {visiveis.length === 0 && (
-        <p className="rounded-lg bg-white p-8 text-center text-sm text-cinza/60 border border-linha">
+        <p className="rounded-lg bg-superficie p-8 text-center text-sm text-cinza/60 border border-linha">
           {pedidos.length === 0 ? "Nenhum pedido ainda." : "Nenhum pedido neste filtro."}
         </p>
       )}
@@ -57,7 +57,7 @@ export function ListaPedidos({ pedidos, hoje }: { pedidos: LinhaPedido[]; hoje: 
             <li key={p.id}>
               <Link
                 href={`/pedidos/${p.id}`}
-                className={`block rounded-lg border bg-white p-3 transition-colors hover:border-zinc-400 ${atrasado ? "border-red-300" : "border-linha"}`}
+                className={`block rounded-lg border bg-superficie p-3 transition-colors hover:border-zinc-400 ${atrasado ? "border-red-300" : "border-linha"}`}
               >
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-cinza/50">#{p.numero}</span>
@@ -92,7 +92,7 @@ function Chip({ ativo, onClick, children, alerta }: { ativo: boolean; onClick: (
       type="button"
       onClick={onClick}
       className={`shrink-0 rounded-md px-3 py-1.5 text-sm ${
-        ativo ? (alerta ? "bg-red-600 text-white" : "bg-roxo text-white") : alerta ? "bg-red-50 text-red-700" : "border border-linha bg-white text-cinza"
+        ativo ? (alerta ? "bg-red-600 text-white" : "bg-roxo text-white") : alerta ? "bg-red-50 text-red-700" : "border border-linha bg-superficie text-cinza"
       }`}
     >
       {children}

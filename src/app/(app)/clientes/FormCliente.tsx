@@ -24,7 +24,7 @@ export function FormCliente({ cliente }: { cliente?: Cliente }) {
 
   return (
     <div className="space-y-4">
-      <form action={acao} className="space-y-4 rounded-lg bg-white p-4 md:p-6 border border-linha">
+      <form action={acao} className="space-y-4 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
         {cliente && <input type="hidden" name="id" value={cliente.id} />}
 
         <label className="block text-sm font-medium">

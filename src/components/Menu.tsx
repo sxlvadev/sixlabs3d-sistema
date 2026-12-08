@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { Logo } from "./Logo";
+import { SeletorTema } from "./SeletorTema";
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { sair } from "@/app/login/actions";
@@ -16,14 +17,8 @@ function ativo(path: string, href: string) {
 
 function Lateral({ path }: { path: string }) {
   return (
-    <aside className="hidden w-60 shrink-0 flex-col border-r border-zinc-200 bg-white p-4 md:flex">
-      <Image
-        src="/marca/logo-horizontal.png"
-        alt="SixLabs3D"
-        width={180}
-        height={62}
-        className="mb-6"
-      />
+    <aside className="hidden w-60 shrink-0 flex-col border-r border-zinc-200 bg-superficie p-4 md:flex">
+      <Logo width={180} height={62} className="mb-6" />
       <nav className="flex flex-1 flex-col gap-1">
         {itensMenu.map((i) => (
           <Link
@@ -40,6 +35,7 @@ function Lateral({ path }: { path: string }) {
           </Link>
         ))}
       </nav>
+      <SeletorTema className="mb-2" />
       <form action={sair}>
         <button className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-cinza/70 hover:bg-zinc-100">
           <LogOut className="size-4" strokeWidth={2} aria-hidden /> Sair
@@ -53,7 +49,7 @@ function Inferior({ path }: { path: string }) {
   const principais = itensMenu.filter((i) => i.celular);
   const maisAtivo = itensMenu.some((i) => !i.celular && ativo(path, i.href));
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-zinc-200 bg-superficie pb-[env(safe-area-inset-bottom)] md:hidden">
       {principais.map((i) => (
         <Link
           key={i.href}

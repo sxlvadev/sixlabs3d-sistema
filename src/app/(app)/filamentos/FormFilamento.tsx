@@ -6,13 +6,13 @@ import { salvarFilamento } from "./actions";
 import { MATERIAIS, type Filamento } from "./tipos";
 
 const campo =
-  "mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
+  "mt-1 w-full rounded-lg border border-zinc-300 bg-superficie px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
 
 export function FormFilamento({ filamento }: { filamento?: Filamento }) {
   const [estado, acao, salvando] = useActionState(salvarFilamento, {});
 
   return (
-    <form action={acao} className="space-y-4 rounded-lg bg-white p-4 md:p-6 border border-linha">
+    <form action={acao} className="space-y-4 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
       {filamento && <input type="hidden" name="id" value={filamento.id} />}
 
       <div className="grid grid-cols-2 gap-3">
@@ -42,7 +42,7 @@ export function FormFilamento({ filamento }: { filamento?: Filamento }) {
             name="cor_hex"
             type="color"
             defaultValue={filamento?.cor_hex ?? "#7137c8"}
-            className="mt-1 h-[46px] w-16 cursor-pointer rounded-lg border border-zinc-300 bg-white p-1"
+            className="mt-1 h-[46px] w-16 cursor-pointer rounded-lg border border-zinc-300 bg-superficie p-1"
           />
         </label>
       </div>

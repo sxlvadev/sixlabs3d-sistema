@@ -99,7 +99,7 @@ const hojeDe = (ts: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Ame
 
 function Numero({ titulo, valor, detalhe, destaque, href }: { titulo: string; valor: string; detalhe: string; destaque?: boolean; href?: string }) {
   const conteudo = (
-    <div className="h-full bg-white p-3 md:p-4">
+    <div className="h-full bg-superficie p-3 md:p-4">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-cinza/55">{titulo}</p>
       <p className={`mt-1 text-xl font-bold md:text-2xl ${destaque ? "text-roxo" : "text-cinza"}`}>{valor}</p>
       <p className="text-[11px] text-cinza/50">{detalhe}</p>
@@ -110,7 +110,7 @@ function Numero({ titulo, valor, detalhe, destaque, href }: { titulo: string; va
 
 function Bloco({ titulo, vazio, alerta, children }: { titulo: string; vazio: string; alerta?: boolean; children: React.ReactNode[] }) {
   return (
-    <section className={`overflow-hidden rounded-lg border bg-white ${alerta ? "border-red-200" : "border-linha"}`}>
+    <section className={`overflow-hidden rounded-lg border bg-superficie ${alerta ? "border-red-200" : "border-linha"}`}>
       <h2 className={`flex items-center justify-between border-b px-3 py-2 text-xs font-bold uppercase tracking-wide ${alerta ? "border-red-100 bg-red-50 text-red-700" : "border-linha text-cinza/70"}`}>
         {titulo}
         {children.length > 0 && <span>{children.length}</span>}

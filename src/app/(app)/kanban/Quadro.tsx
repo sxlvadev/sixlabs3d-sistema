@@ -146,7 +146,7 @@ function Card({
             <button
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => onMover(card.id, anterior)}
-              className="grid min-h-9 min-w-10 place-items-center rounded border border-linha bg-white text-xs hover:bg-zinc-50"
+              className="grid min-h-9 min-w-10 place-items-center rounded border border-linha bg-superficie text-xs hover:bg-zinc-50"
               aria-label="Voltar etapa"
             >
               <ArrowLeft className="size-3.5" aria-hidden />
@@ -155,7 +155,7 @@ function Card({
           <Link
             href={`/pedidos/${card.id}`}
             onPointerDown={(e) => e.stopPropagation()}
-            className="grid min-h-9 flex-1 place-items-center rounded border border-linha bg-white text-xs font-medium hover:bg-zinc-50"
+            className="grid min-h-9 flex-1 place-items-center rounded border border-linha bg-superficie text-xs font-medium hover:bg-zinc-50"
           >
             Abrir
           </Link>
@@ -179,7 +179,7 @@ function ConteudoCard({ card, hoje, flutuando, children }: { card: CardPedido; h
   const atrasado = estaAtrasado(card, hoje);
   return (
     <div
-      className={`cursor-grab rounded-md border bg-white p-2.5 select-none ${atrasado ? "border-red-300" : "border-linha"} ${
+      className={`cursor-grab rounded-md border bg-superficie p-2.5 select-none ${atrasado ? "border-red-300" : "border-linha"} ${
         flutuando ? "shadow-lg" : ""
       }`}
     >

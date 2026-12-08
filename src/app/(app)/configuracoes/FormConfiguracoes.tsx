@@ -10,7 +10,7 @@ export function FormConfiguracoes({ valores }: { valores: Configuracoes }) {
   return (
     <form action={acao} className="space-y-4">
       {gruposConfig.map((grupo) => (
-        <section key={grupo.titulo} className="rounded-lg bg-white p-4 md:p-6 border border-linha">
+        <section key={grupo.titulo} className="rounded-lg bg-superficie p-4 md:p-6 border border-linha">
           <h2 className="mb-3 font-semibold">{grupo.titulo}</h2>
           <div className="grid gap-4 md:grid-cols-3">
             {grupo.campos.map((c) => (
