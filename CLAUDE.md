@@ -24,7 +24,7 @@ CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pag
 - Kanban: Orçamento → Aprovado → Produzindo → Acabamento → Pronto → Entregue. Destacar atrasados.
 
 ## Etapas (o dono testa cada uma antes da próxima)
-0 Setup ✓ · 1 Supabase + login + layout ✓ · 2 Configurações ✓ · 3 Clientes ✓ · 4 Filamentos ✓ · 5 Catálogo + custos ✓ · 6 Pedidos ✓ · 7 Kanban + baixa ✓ · 8 PDF ✓ · 9 Dashboard ✓ · 10 Deploy
+0 Setup ✓ · 1 Supabase + login + layout ✓ · 2 Configurações ✓ · 3 Clientes ✓ · 4 Filamentos ✓ · 5 Catálogo + custos ✓ · 6 Pedidos ✓ · 7 Kanban + baixa ✓ · 8 PDF ✓ · 9 Dashboard ✓ · 10 Deploy ✓
 
 ## Convenções técnicas
 - Auth via `src/proxy.ts` (Next 16 renomeou middleware → proxy). Rotas privadas em `src/app/(app)/`.
@@ -45,5 +45,6 @@ CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pag
 
 ## Ambiente
 Windows. Node instalado em `C:\Program Files\nodejs`.
+Produção: https://sixlabs3d-sistema.vercel.app (Vercel, time SYBAU) — deploy automático a cada push na `main` do GitHub `sxlvadev/sixlabs3d-sistema` (privado).
 Supabase: projeto `sixlabs3d` (ref `dmmcpkypvgmlrltvoqjt`, região sa-east-1). Chaves em `.env.local` (modelo em `.env.example`).
 Impressora: Bambu Lab X2D (consumo estimado 200 W). Tarifa Equatorial MA B1: R$ 0,8888/kWh.
