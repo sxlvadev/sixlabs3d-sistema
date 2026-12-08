@@ -1,0 +1,42 @@
+﻿@AGENTS.md
+
+# SixLabs3D — Sistema de gestão
+
+Sistema interno da SixLabs3D (impressão 3D, São Luís-MA). Usuário único (o dono), uso intenso pelo celular.
+
+## Stack
+Next.js (App Router, versão 16 — ler `node_modules/next/dist/docs/` antes de usar APIs) + TypeScript + Tailwind v4 + Supabase (banco, login de um usuário só, sem cadastro, RLS em tudo) + deploy na Vercel.
+
+## Identidade
+- Roxo `#7137C8` (`bg-roxo`, `text-roxo`), cinza `#434343` (`text-cinza`), branco. Fonte Montserrat.
+- Logos em `public/marca/`: `icone.webp`, `logo-horizontal.png`, `logo-texto.webp`.
+- Interface toda em português (pt-BR), mobile-first, valores em R$.
+
+## Dados da empresa (orçamento PDF)
+CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pagamento via PIX · prazo padrão 7 dias · validade do orçamento configurável.
+
+## Regras de negócio
+- Preço: sempre mostrar **preço estimado** (custo × (1 + margem)) e permitir **preço manual** que sobrescreve. Lucro real usa o preço efetivo (manual ?? estimado).
+- Custo por peça: filamento (g/1000 × preço/kg) + energia (h × W/1000 × tarifa) + desgaste (h × R$/h) + acabamento (h × R$/h), tudo × (1 + margem de falha). Funções puras em `src/lib/custos.ts`. Parâmetros na tabela `configuracoes` (linha única).
+- Itens de pedido copiam peso/tempo/preço/custo do catálogo no momento (pedidos antigos não mudam).
+- Baixa de filamento automática quando o pedido entra em "Pronto", uma vez só (flag `baixa_estoque_feita`).
+- Kanban: Orçamento → Aprovado → Produzindo → Acabamento → Pronto → Entregue. Destacar atrasados.
+
+## Etapas (o dono testa cada uma antes da próxima)
+0 Setup ✓ · 1 Supabase + login + layout ✓ · 2 Configurações ✓ · 3 Clientes ✓ · 4 Filamentos · 5 Catálogo + custos · 6 Pedidos · 7 Kanban + baixa · 8 PDF · 9 Dashboard · 10 Deploy
+
+## Convenções técnicas
+- Auth via `src/proxy.ts` (Next 16 renomeou middleware → proxy). Rotas privadas em `src/app/(app)/`.
+- Dados dinâmicos (`cookies()`, Supabase) em Server Components precisam de `<Suspense>`, senão o build falha (prerender parcial). `createClient()` já chama `await io()` porque o Supabase lê `Date.now()`.
+- Dados compartilhados entre server e client (ex.: `src/lib/menu.ts`) não podem ficar em arquivo `"use client"`.
+- Formulários: Server Action + `useActionState` (ver `configuracoes/`). Campos numéricos do Postgres podem chegar como string: converter.
+- Hooks de URL (`usePathname`, etc.) em Client Components também precisam de `<Suspense>` (ver `components/Menu.tsx`).
+- Páginas dinâmicas: tipar `params: Promise<{ id: string }>` direto (o `PageProps<...>` depende de tipos gerados).
+- CRUD padrão: lista (client, filtro local) + `novo/` + `[id]/` com o mesmo Form; telefone/CNPJ guardados só com dígitos (`lib/format.ts`).
+- Migrações SQL em `supabase/migrations/`, rodadas no SQL Editor do painel.
+- No Windows PowerShell 5.1, não reescrever arquivos com `Get-Content`/`Set-Content` (estraga UTF-8).
+
+## Ambiente
+Windows. Node instalado em `C:\Program Files\nodejs`.
+Supabase: projeto `sixlabs3d` (ref `dmmcpkypvgmlrltvoqjt`, região sa-east-1). Chaves em `.env.local` (modelo em `.env.example`).
+Impressora: Bambu Lab X2D (consumo estimado 200 W). Tarifa Equatorial MA B1: R$ 0,8888/kWh.

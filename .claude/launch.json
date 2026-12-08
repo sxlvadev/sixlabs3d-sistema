@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "sixlabs3d",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+      "runtimeArgs": ["run", "dev", "--prefix", "C:\\Users\\lass9\\Documents\\SixLabs3D\\06_SISTEMA"],
+      "port": 3000
+    }
+  ]
+}
