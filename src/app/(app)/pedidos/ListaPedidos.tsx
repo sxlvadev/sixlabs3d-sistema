@@ -1,5 +1,6 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
 import Link from "next/link";
 import { useState } from "react";
 import { reais } from "@/lib/format";
@@ -31,7 +32,7 @@ export function ListaPedidos({ pedidos, hoje }: { pedidos: LinhaPedido[]; hoje: 
         <Chip ativo={filtro === "abertos"} onClick={() => setFiltro("abertos")}>Em aberto</Chip>
         {atrasados > 0 && (
           <Chip ativo={filtro === "atrasados"} onClick={() => setFiltro("atrasados")} alerta>
-            ⚠️ Atrasados ({atrasados})
+            Atrasados ({atrasados})
           </Chip>
         )}
         {STATUS.map((s) => (
@@ -43,7 +44,7 @@ export function ListaPedidos({ pedidos, hoje }: { pedidos: LinhaPedido[]; hoje: 
       </div>
 
       {visiveis.length === 0 && (
-        <p className="rounded-xl bg-white p-8 text-center text-sm text-cinza/60 shadow-sm">
+        <p className="rounded-lg bg-white p-8 text-center text-sm text-cinza/60 border border-linha">
           {pedidos.length === 0 ? "Nenhum pedido ainda." : "Nenhum pedido neste filtro."}
         </p>
       )}
@@ -56,7 +57,7 @@ export function ListaPedidos({ pedidos, hoje }: { pedidos: LinhaPedido[]; hoje: 
             <li key={p.id}>
               <Link
                 href={`/pedidos/${p.id}`}
-                className={`block rounded-xl bg-white p-3 shadow-sm hover:ring-2 hover:ring-roxo/20 ${atrasado ? "border-l-4 border-red-500" : ""}`}
+                className={`block rounded-lg border bg-white p-3 transition-colors hover:border-zinc-400 ${atrasado ? "border-red-300" : "border-linha"}`}
               >
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-cinza/50">#{p.numero}</span>
@@ -64,11 +65,11 @@ export function ListaPedidos({ pedidos, hoje }: { pedidos: LinhaPedido[]; hoje: 
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.cor}`}>{st.rotulo}</span>
                 </div>
                 <div className="mt-1 flex items-center justify-between text-sm text-cinza/70">
-                  <span>
-                    {infoCanal(p.canal).icone} {p.qtdItens} {p.qtdItens === 1 ? "item" : "itens"} ·{" "}
+                  <span className="flex items-center gap-1.5">
+                    <Icone i={infoCanal(p.canal).icone} className="size-3.5" /> {p.qtdItens} {p.qtdItens === 1 ? "item" : "itens"} ·{" "}
                     <span className={atrasado ? "font-bold text-red-600" : ""}>
-                      📅 {formatarData(p.data_entrega)}
-                      {atrasado && " (atrasado)"}
+                      {formatarData(p.data_entrega)}
+                      {atrasado && " · atrasado"}
                     </span>
                   </span>
                   <span className="text-right">
@@ -90,8 +91,8 @@ function Chip({ ativo, onClick, children, alerta }: { ativo: boolean; onClick: (
     <button
       type="button"
       onClick={onClick}
-      className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${
-        ativo ? (alerta ? "bg-red-600 text-white" : "bg-roxo text-white") : alerta ? "bg-red-50 text-red-700" : "bg-white text-cinza shadow-sm"
+      className={`shrink-0 rounded-md px-3 py-1.5 text-sm ${
+        ativo ? (alerta ? "bg-red-600 text-white" : "bg-roxo text-white") : alerta ? "bg-red-50 text-red-700" : "border border-linha bg-white text-cinza"
       }`}
     >
       {children}

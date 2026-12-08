@@ -23,12 +23,12 @@ export function ListaClientes({ clientes }: { clientes: Cliente[] }) {
         type="search"
         value={busca}
         onChange={(e) => setBusca(e.target.value)}
-        placeholder="🔍 Buscar por nome ou telefone"
+        placeholder="Buscar por nome ou telefone"
         className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20"
       />
 
       {filtrados.length === 0 && (
-        <p className="rounded-xl bg-white p-8 text-center text-sm text-cinza/60 shadow-sm">
+        <p className="rounded-lg bg-white p-8 text-center text-sm text-cinza/60 border border-linha">
           {clientes.length === 0 ? "Nenhum cliente cadastrado ainda." : "Nenhum cliente encontrado."}
         </p>
       )}
@@ -37,7 +37,7 @@ export function ListaClientes({ clientes }: { clientes: Cliente[] }) {
         {filtrados.map((c) => {
           const wa = linkWhatsApp(c.whatsapp);
           return (
-            <li key={c.id} className="flex items-center gap-3 rounded-xl bg-white p-3 shadow-sm">
+            <li key={c.id} className="flex items-center gap-3 rounded-lg bg-white p-3 border border-linha">
               <Link href={`/clientes/${c.id}`} className="min-w-0 flex-1">
                 <p className="truncate font-semibold">
                   {c.nome}

@@ -5,7 +5,9 @@ import Image from "next/image";
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { sair } from "@/app/login/actions";
+import { LogOut, Menu as IconeMenu } from "lucide-react";
 import { itensMenu } from "@/lib/menu";
+import { Icone } from "./Icone";
 
 
 function ativo(path: string, href: string) {
@@ -27,20 +29,20 @@ function Lateral({ path }: { path: string }) {
           <Link
             key={i.href}
             href={i.href}
-            className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+            className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
               ativo(path, i.href)
-                ? "bg-roxo text-white"
-                : "text-cinza hover:bg-roxo-claro"
+                ? "bg-roxo-claro text-roxo"
+                : "text-cinza hover:bg-zinc-100"
             }`}
           >
-            <span className="mr-2">{i.icone}</span>
+            <Icone i={i.icone} />
             {i.rotulo}
           </Link>
         ))}
       </nav>
       <form action={sair}>
-        <button className="w-full rounded-lg px-3 py-2 text-left text-sm text-cinza/70 hover:bg-zinc-100">
-          ↩ Sair
+        <button className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-cinza/70 hover:bg-zinc-100">
+          <LogOut className="size-4" strokeWidth={1.75} aria-hidden /> Sair
         </button>
       </form>
     </aside>
@@ -60,7 +62,7 @@ function Inferior({ path }: { path: string }) {
             ativo(path, i.href) ? "text-roxo" : "text-cinza/70"
           }`}
         >
-          <span className="text-xl">{i.icone}</span>
+          <Icone i={i.icone} className="size-5" />
           {i.rotulo}
         </Link>
       ))}
@@ -70,7 +72,7 @@ function Inferior({ path }: { path: string }) {
           maisAtivo || path === "/mais" ? "text-roxo" : "text-cinza/70"
         }`}
       >
-        <span className="text-xl">☰</span>
+        <IconeMenu className="size-5" strokeWidth={1.75} aria-hidden />
         Mais
       </Link>
     </nav>

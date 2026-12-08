@@ -21,7 +21,7 @@ type Campo = {
 
 export const gruposConfig: { titulo: string; campos: Campo[] }[] = [
   {
-    titulo: "⚡ Energia e máquina",
+    titulo: "Energia e máquina",
     campos: [
       { chave: "tarifa_kwh", rotulo: "Tarifa de energia", ajuda: "Valor do kWh na conta de luz, com impostos", unidade: "R$/kWh", passo: "0.0001" },
       { chave: "consumo_impressora_w", rotulo: "Consumo da impressora", ajuda: "Potência média durante a impressão", unidade: "W", passo: "1" },
@@ -29,7 +29,7 @@ export const gruposConfig: { titulo: string; campos: Campo[] }[] = [
     ],
   },
   {
-    titulo: "🛠️ Acabamento e margens",
+    titulo: "Acabamento e margens",
     campos: [
       { chave: "custo_hora_acabamento", rotulo: "Hora de acabamento", ajuda: "Quanto vale sua hora de lixa, pintura e montagem", unidade: "R$/h", passo: "0.01" },
       { chave: "margem_falha_pct", rotulo: "Margem de falha", ajuda: "Acréscimo para cobrir impressões perdidas", unidade: "%", passo: "0.1" },
@@ -37,7 +37,7 @@ export const gruposConfig: { titulo: string; campos: Campo[] }[] = [
     ],
   },
   {
-    titulo: "📦 Estoque e prazos",
+    titulo: "Estoque e prazos",
     campos: [
       { chave: "estoque_minimo_g", rotulo: "Estoque mínimo de filamento", ajuda: "Abaixo disso o rolo aparece como acabando", unidade: "g", passo: "1", inteiro: true },
       { chave: "prazo_padrao_dias", rotulo: "Prazo padrão de entrega", ajuda: "Sugerido ao criar pedidos e no orçamento", unidade: "dias", passo: "1", inteiro: true },

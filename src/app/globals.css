@@ -1,15 +1,29 @@
 @import "tailwindcss";
 
+/* Direção "oficina técnica": denso, linhas finas em vez de sombras, roxo só no que importa.
+   Ver DESIGN.md. */
 @theme inline {
   --font-sans: var(--font-montserrat);
   --color-roxo: #7137c8;
   --color-roxo-escuro: #5a2ba3;
-  --color-roxo-claro: #efe8fa;
+  --color-roxo-claro: #f1ebfa;
   --color-cinza: #434343;
-  --color-cinza-claro: #f4f4f5;
+  --color-cinza-claro: #f5f5f4;
+  --color-linha: #e2e2e0;
 }
 
 body {
   background: #ffffff;
   color: #434343;
+  /* números alinhados em tabelas, totais e estoque */
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-roxo);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }

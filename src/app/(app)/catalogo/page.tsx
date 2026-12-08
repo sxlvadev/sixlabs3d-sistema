@@ -13,7 +13,7 @@ async function Carregar() {
     lerConfiguracoes(),
     lerFilamentosResumo(),
   ]);
-  if (error) return <p className="rounded-xl bg-red-50 p-4 text-sm text-red-700">Erro ao carregar o catálogo.</p>;
+  if (error) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar o catálogo.</p>;
 
   const itens: ItemCatalogo[] = (data ?? []).map((r) => {
     const p = paraProduto(r);

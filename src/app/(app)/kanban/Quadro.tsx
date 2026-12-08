@@ -13,6 +13,8 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, X } from "lucide-react";
+import { Icone } from "@/components/Icone";
 import { reais } from "@/lib/format";
 import { STATUS, estaAtrasado, formatarData, infoCanal } from "../pedidos/tipos";
 import { moverPedido } from "./actions";
@@ -66,14 +68,15 @@ export function Quadro({ iniciais, hoje }: { iniciais: CardPedido[]; hoje: strin
 
   return (
     <DndContext
+      id="quadro-pedidos"
       sensors={sensores}
       onDragStart={(e) => setArrastando(cards.find((c) => c.id === e.active.id) ?? null)}
       onDragEnd={aoSoltar}
       onDragCancel={() => setArrastando(null)}
     >
       {aviso && (
-        <button onClick={() => setAviso("")} className="mb-3 w-full rounded-lg bg-green-50 px-3 py-2 text-left text-sm text-green-800">
-          ✓ {aviso} <span className="float-right text-green-600">✕</span>
+        <button onClick={() => setAviso("")} className="mb-3 w-full rounded-md border border-green-200 bg-green-50 px-3 py-2 text-left text-sm text-green-800">
+          <span className="flex items-center gap-2"><Check className="size-4" aria-hidden /> <span className="flex-1">{aviso}</span><X className="size-4 text-green-600" aria-label="Fechar" /></span>
         </button>
       )}
 
@@ -107,8 +110,8 @@ function Coluna({ id, titulo, cor, qtd, children }: { id: string; titulo: string
   return (
     <section
       ref={setNodeRef}
-      className={`flex w-[78vw] max-w-72 shrink-0 snap-start flex-col rounded-xl p-2 transition md:w-64 ${
-        isOver ? "bg-roxo-claro ring-2 ring-roxo" : "bg-zinc-200/60"
+      className={`flex w-[78vw] max-w-72 shrink-0 snap-start flex-col rounded-lg p-2 transition-colors md:w-64 ${
+        isOver ? "bg-roxo-claro outline-2 outline-roxo" : "bg-zinc-200/60"
       }`}
     >
       <h2 className="mb-2 flex items-center justify-between px-1">
@@ -143,16 +146,16 @@ function Card({
             <button
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => onMover(card.id, anterior)}
-              className="rounded bg-zinc-100 px-2 py-1 text-xs"
+              className="grid min-h-7 min-w-8 place-items-center rounded border border-linha bg-white text-xs hover:bg-zinc-50"
               aria-label="Voltar etapa"
             >
-              ←
+              <ArrowLeft className="size-3.5" aria-hidden />
             </button>
           )}
           <Link
             href={`/pedidos/${card.id}`}
             onPointerDown={(e) => e.stopPropagation()}
-            className="flex-1 rounded bg-zinc-100 px-2 py-1 text-center text-xs"
+            className="grid min-h-7 flex-1 place-items-center rounded border border-linha bg-white text-xs font-medium hover:bg-zinc-50"
           >
             Abrir
           </Link>
@@ -160,10 +163,10 @@ function Card({
             <button
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => onMover(card.id, proximo)}
-              className="rounded bg-roxo px-2 py-1 text-xs text-white"
+              className="grid min-h-7 min-w-8 place-items-center rounded bg-roxo text-xs text-white hover:bg-roxo-escuro"
               aria-label="Avançar etapa"
             >
-              →
+              <ArrowRight className="size-3.5" aria-hidden />
             </button>
           )}
         </div>
@@ -176,20 +179,20 @@ function ConteudoCard({ card, hoje, flutuando, children }: { card: CardPedido; h
   const atrasado = estaAtrasado(card, hoje);
   return (
     <div
-      className={`cursor-grab rounded-lg bg-white p-2.5 shadow-sm select-none ${atrasado ? "border-l-4 border-red-500" : ""} ${
-        flutuando ? "rotate-2 shadow-xl" : ""
+      className={`cursor-grab rounded-md border bg-white p-2.5 select-none ${atrasado ? "border-red-300" : "border-linha"} ${
+        flutuando ? "shadow-lg" : ""
       }`}
     >
       <div className="flex items-center gap-1.5">
         <span className="text-[11px] font-bold text-cinza/50">#{card.numero}</span>
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{card.cliente}</span>
-        <span className="text-xs">{infoCanal(card.canal).icone}</span>
+        <Icone i={infoCanal(card.canal).icone} className="size-3.5 text-cinza/50" />
       </div>
       <p className="mt-0.5 line-clamp-2 text-xs text-cinza/70">{card.resumo}</p>
       <div className="mt-1 flex items-center justify-between text-xs">
-        <span className={atrasado ? "font-bold text-red-600" : "text-cinza/60"}>
-          📅 {formatarData(card.data_entrega)}
-          {atrasado && " atrasado"}
+        <span className={`flex items-center gap-1 ${atrasado ? "font-bold text-red-600" : "text-cinza/60"}`}>
+          <CalendarDays className="size-3.5" aria-hidden /> {formatarData(card.data_entrega)}
+          {atrasado && " · atrasado"}
         </span>
         <b>{reais(card.total)}</b>
       </div>

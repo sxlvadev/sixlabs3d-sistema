@@ -43,7 +43,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
           target="_blank"
           className="ml-auto rounded-lg border border-roxo px-3 py-1.5 text-sm font-semibold text-roxo hover:bg-roxo-claro"
         >
-          📄 Orçamento PDF
+          Orçamento PDF
         </a>
       </div>
       <FormPedido pedido={pedido} itensIniciais={itensIniciais} {...d} entregaPadrao="" />

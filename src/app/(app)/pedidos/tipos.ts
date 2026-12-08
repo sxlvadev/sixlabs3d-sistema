@@ -1,3 +1,5 @@
+import { Camera, Circle, MessageCircle, ShoppingBag } from "lucide-react";
+
 export const STATUS = [
   { valor: "orcamento", rotulo: "Orçamento", cor: "bg-zinc-100 text-cinza" },
   { valor: "aprovado", rotulo: "Aprovado", cor: "bg-blue-100 text-blue-800" },
@@ -9,10 +11,10 @@ export const STATUS = [
 export type Status = (typeof STATUS)[number]["valor"];
 
 export const CANAIS = [
-  { valor: "whatsapp", rotulo: "WhatsApp", icone: "💬" },
-  { valor: "instagram", rotulo: "Instagram", icone: "📸" },
-  { valor: "shopee", rotulo: "Shopee", icone: "🛒" },
-  { valor: "outro", rotulo: "Outro", icone: "•" },
+  { valor: "whatsapp", rotulo: "WhatsApp", icone: MessageCircle },
+  { valor: "instagram", rotulo: "Instagram", icone: Camera },
+  { valor: "shopee", rotulo: "Shopee", icone: ShoppingBag },
+  { valor: "outro", rotulo: "Outro", icone: Circle },
 ] as const;
 export type Canal = (typeof CANAIS)[number]["valor"];
 

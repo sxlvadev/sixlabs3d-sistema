@@ -13,7 +13,7 @@ async function CarregarConfiguracoes() {
 
   if (error || !data) {
     return (
-      <p className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
+      <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
         Não foi possível carregar as configurações.
       </p>
     );

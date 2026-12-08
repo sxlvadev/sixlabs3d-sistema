@@ -1,0 +1,39 @@
+# DESIGN.md — SixLabs3D · Sistema de gestão
+
+## Contexto
+- Tipo: ferramenta interna / dashboard operacional, um usuário (o dono), uso intenso no celular.
+- Ação principal: mover pedidos pela produção e saber o que está atrasado.
+- Adjetivos: direto, técnico, confiável, denso. Essência: **oficina técnica**.
+
+## Direção
+Painel de máquina, não site de marketing: linhas finas em vez de cartões com sombra,
+números grandes e alinhados, cor só onde há significado.
+
+- **Assinatura:** a faixa de números do Painel, uma grade dividida por linhas de 1px (sem cartões soltos), com rótulos em caixa-alta pequena.
+- Marca é fixa: roxo `#7137C8` e Montserrat (exceção consciente à regra "evitar violeta": é a cor da empresa).
+
+## Tokens (`src/app/globals.css`)
+| Token | Valor | Papel |
+|---|---|---|
+| `roxo` | #7137c8 | ação principal, item ativo, valor em destaque (10%) |
+| `roxo-escuro` | #5a2ba3 | hover da ação principal |
+| `roxo-claro` | #f1ebfa | fundo do item de menu ativo, coluna em hover |
+| `cinza` | #434343 | texto |
+| `cinza-claro` | #f5f5f4 | fundo do app (60%) |
+| `linha` | #e2e2e0 | bordas de 1px, divisórias |
+| superfície | branco | blocos de conteúdo (30%) |
+| estados | red-*/green-*/amber-* do Tailwind | atrasado/erro, sucesso, atenção |
+
+- Fonte: Montserrat (corpo e títulos), `tabular-nums` global.
+- Raios: `rounded-md` (6px) em controles e cards do Kanban, `rounded-lg` (8px) em blocos. Nada acima disso, exceto pílulas de status.
+- Sombra: nenhuma em repouso. Elevação só no card sendo arrastado (`shadow-lg`). Nunca borda + sombra juntas.
+- Ícones: `lucide-react` via `components/Icone.tsx`, traço 1.75. Sem emoji na interface.
+- Foco: contorno roxo 2px global (`:focus-visible`). `prefers-reduced-motion` zera transições.
+
+## Regras de componentes
+- Atrasado = borda vermelha clara + data em vermelho com "· atrasado" (não usar faixa lateral grossa).
+- Exclusões confirmam dentro da página (`components/ExcluirComConfirmacao.tsx`), nunca `confirm()`.
+- Valores monetários alinhados à direita.
+
+## Auditoria (2026-12-08)
+Removido: emojis como ícones, sombras difusas em ~30 blocos, `rounded-xl`, faixas laterais `border-l-4`, cartão roxo cheio no Painel, chips `rounded-full`. Pendente: revisar telas de formulário (estados de erro inline) com a mesma régua.

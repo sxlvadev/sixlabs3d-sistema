@@ -24,7 +24,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
         <input type="hidden" name="id" value={p.id} />
         <input type="hidden" name="ativo" value={String(p.ativo)} />
         <button className="text-sm text-cinza/70 hover:underline">
-          {p.ativo ? "📦 Arquivar produto (sai do catálogo)" : "♻️ Reativar produto"}
+          {p.ativo ? "Arquivar produto (sai do catálogo)" : "Reativar produto"}
         </button>
       </form>
     </div>

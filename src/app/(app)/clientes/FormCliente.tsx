@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { ExcluirComConfirmacao } from "@/components/ExcluirComConfirmacao";
 import { formatarCnpj, formatarTelefone } from "@/lib/format";
 import { excluirCliente, salvarCliente } from "./actions";
 
@@ -23,7 +24,7 @@ export function FormCliente({ cliente }: { cliente?: Cliente }) {
 
   return (
     <div className="space-y-4">
-      <form action={acao} className="space-y-4 rounded-xl bg-white p-4 shadow-sm md:p-6">
+      <form action={acao} className="space-y-4 rounded-lg bg-white p-4 md:p-6 border border-linha">
         {cliente && <input type="hidden" name="id" value={cliente.id} />}
 
         <label className="block text-sm font-medium">
@@ -103,15 +104,7 @@ export function FormCliente({ cliente }: { cliente?: Cliente }) {
       </form>
 
       {cliente && (
-        <form
-          action={excluirCliente}
-          onSubmit={(e) => {
-            if (!confirm(`Excluir ${cliente.nome}? Isso não pode ser desfeito.`)) e.preventDefault();
-          }}
-        >
-          <input type="hidden" name="id" value={cliente.id} />
-          <button className="text-sm text-red-600 hover:underline">Excluir cliente</button>
-        </form>
+        <ExcluirComConfirmacao id={cliente.id} rotulo="Excluir cliente" pergunta={`Excluir ${cliente.nome}?`} acao={excluirCliente} />
       )}
     </div>
   );

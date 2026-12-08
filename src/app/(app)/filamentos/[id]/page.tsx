@@ -26,7 +26,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
       <FormFilamento filamento={f} />
       <AjusteEstoque id={f.id} />
 
-      <section className="rounded-xl bg-white p-4 shadow-sm md:p-6">
+      <section className="rounded-lg bg-white p-4 md:p-6 border border-linha">
         <h2 className="mb-2 font-semibold">Histórico</h2>
         {(movs ?? []).length === 0 ? (
           <p className="text-sm text-cinza/60">Sem movimentações.</p>
@@ -57,7 +57,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
         <input type="hidden" name="id" value={f.id} />
         <input type="hidden" name="ativo" value={String(f.ativo)} />
         <button className="text-sm text-cinza/70 hover:underline">
-          {f.ativo ? "📦 Arquivar rolo (acabou / não uso mais)" : "♻️ Reativar rolo"}
+          {f.ativo ? "Arquivar rolo (acabou / não uso mais)" : "Reativar rolo"}
         </button>
       </form>
     </div>

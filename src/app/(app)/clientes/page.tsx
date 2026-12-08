@@ -11,7 +11,7 @@ async function Carregar() {
     .select("id, nome, whatsapp, tipo, cnpj, observacoes")
     .order("nome");
   if (error) {
-    return <p className="rounded-xl bg-red-50 p-4 text-sm text-red-700">Erro ao carregar clientes.</p>;
+    return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar clientes.</p>;
   }
   return <ListaClientes clientes={(data ?? []) as Cliente[]} />;
 }

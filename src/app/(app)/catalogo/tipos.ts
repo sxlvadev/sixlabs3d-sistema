@@ -1,9 +1,9 @@
 export const CATEGORIAS = [
-  { valor: "corporativo", rotulo: "Corporativo", icone: "🏢" },
-  { valor: "decorativo", rotulo: "Decorativo", icone: "🪴" },
-  { valor: "personalizado", rotulo: "Personalizado", icone: "✨" },
-  { valor: "chaveiros", rotulo: "Chaveiros", icone: "🔑" },
-  { valor: "organizadores", rotulo: "Organizadores", icone: "🗂️" },
+  { valor: "corporativo", rotulo: "Corporativo" },
+  { valor: "decorativo", rotulo: "Decorativo" },
+  { valor: "personalizado", rotulo: "Personalizado" },
+  { valor: "chaveiros", rotulo: "Chaveiros" },
+  { valor: "organizadores", rotulo: "Organizadores" },
 ] as const;
 
 export type Categoria = (typeof CATEGORIAS)[number]["valor"];

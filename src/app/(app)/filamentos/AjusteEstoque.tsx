@@ -9,7 +9,7 @@ export function AjusteEstoque({ id }: { id: string }) {
   const gramasRef = useRef<HTMLInputElement>(null);
 
   return (
-    <form action={acao} className="space-y-3 rounded-xl bg-white p-4 shadow-sm md:p-6">
+    <form action={acao} className="space-y-3 rounded-lg bg-white p-4 md:p-6 border border-linha">
       <h2 className="font-semibold">Ajustar estoque</h2>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="tipo" value={tipo} />
@@ -28,7 +28,7 @@ export function AjusteEstoque({ id }: { id: string }) {
                 : "border-zinc-300"
             }`}
           >
-            {t === "entrada" ? "➕ Entrada" : "➖ Saída"}
+            {t === "entrada" ? "+ Entrada" : "− Saída"}
           </button>
         ))}
       </div>

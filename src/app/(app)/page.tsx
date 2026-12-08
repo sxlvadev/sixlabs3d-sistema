@@ -60,26 +60,26 @@ async function Painel() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-linha bg-linha gap-px md:grid-cols-4">
         <Numero titulo={`Faturamento de ${MESES[Number(hoje.slice(5, 7)) - 1]}`} valor={reais(faturamento)} detalhe={`${doMes.length} entregue(s)`} destaque />
         <Numero titulo="Lucro do mês" valor={reais(lucro)} detalhe={faturamento > 0 ? `${Math.round((lucro / faturamento) * 100)}% do faturado` : "—"} />
         <Numero titulo="Em andamento" valor={reais(emAndamento)} detalhe={`${abertos.length} pedido(s) aprovados`} />
         <Numero titulo="Orçamentos abertos" valor={String(orcamentos)} detalhe="aguardando resposta" href="/pedidos" />
       </div>
 
-      <Bloco titulo="🚨 Atrasados" vazio="Nenhum pedido atrasado. 🎉" alerta={atrasados.length > 0}>
+      <Bloco titulo="Atrasados" vazio="Nenhum pedido atrasado." alerta={atrasados.length > 0}>
         {atrasados.map((p) => (
           <LinhaPedido key={p.id} p={p} vermelho />
         ))}
       </Bloco>
 
-      <Bloco titulo="📅 Entregas nos próximos 7 dias" vazio="Nada para entregar esta semana.">
+      <Bloco titulo="Entregas nos próximos 7 dias" vazio="Nada para entregar esta semana.">
         {semana.map((p) => (
           <LinhaPedido key={p.id} p={p} />
         ))}
       </Bloco>
 
-      <Bloco titulo="🧵 Filamento acabando" vazio={`Todos os rolos acima de ${minimo} g.`} alerta={baixos.length > 0}>
+      <Bloco titulo="Filamento acabando" vazio={`Todos os rolos acima de ${minimo} g.`} alerta={baixos.length > 0}>
         {baixos.map((f) => (
           <Link key={f.id} href={`/filamentos/${f.id}`} className="flex justify-between px-3 py-2 text-sm hover:bg-zinc-50">
             <span>{nomeFilamento(f)}</span>
@@ -99,19 +99,22 @@ const hojeDe = (ts: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Ame
 
 function Numero({ titulo, valor, detalhe, destaque, href }: { titulo: string; valor: string; detalhe: string; destaque?: boolean; href?: string }) {
   const conteudo = (
-    <div className={`h-full rounded-xl p-3 shadow-sm ${destaque ? "bg-roxo text-white" : "bg-white"}`}>
-      <p className={`text-xs ${destaque ? "text-white/80" : "text-cinza/60"}`}>{titulo}</p>
-      <p className="mt-1 text-lg font-bold">{valor}</p>
-      <p className={`text-[11px] ${destaque ? "text-white/70" : "text-cinza/50"}`}>{detalhe}</p>
+    <div className="h-full bg-white p-3 md:p-4">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-cinza/55">{titulo}</p>
+      <p className={`mt-1 text-xl font-bold md:text-2xl ${destaque ? "text-roxo" : "text-cinza"}`}>{valor}</p>
+      <p className="text-[11px] text-cinza/50">{detalhe}</p>
     </div>
   );
-  return href ? <Link href={href}>{conteudo}</Link> : conteudo;
+  return href ? <Link href={href} className="block transition-colors hover:[&>div]:bg-zinc-50">{conteudo}</Link> : conteudo;
 }
 
 function Bloco({ titulo, vazio, alerta, children }: { titulo: string; vazio: string; alerta?: boolean; children: React.ReactNode[] }) {
   return (
-    <section className={`overflow-hidden rounded-xl bg-white shadow-sm ${alerta ? "ring-1 ring-red-200" : ""}`}>
-      <h2 className="border-b border-zinc-100 px-3 py-2 text-sm font-bold">{titulo}</h2>
+    <section className={`overflow-hidden rounded-lg border bg-white ${alerta ? "border-red-200" : "border-linha"}`}>
+      <h2 className={`flex items-center justify-between border-b px-3 py-2 text-xs font-bold uppercase tracking-wide ${alerta ? "border-red-100 bg-red-50 text-red-700" : "border-linha text-cinza/70"}`}>
+        {titulo}
+        {children.length > 0 && <span>{children.length}</span>}
+      </h2>
       {children.length ? <div className="divide-y divide-zinc-100">{children}</div> : <p className="px-3 py-3 text-sm text-cinza/50">{vazio}</p>}
     </section>
   );

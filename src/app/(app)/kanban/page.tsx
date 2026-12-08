@@ -13,7 +13,7 @@ async function Carregar() {
     .select("id, numero, status, canal, data_entrega, desconto, baixa_estoque_feita, entregue_em, clientes(nome), pedido_itens(descricao, quantidade, preco_unitario, custo_unitario, ordem)")
     .or(`status.neq.entregue,entregue_em.gte.${somarDias(hoje, -14)}`)
     .order("data_entrega", { ascending: true, nullsFirst: false });
-  if (error) return <p className="rounded-xl bg-red-50 p-4 text-sm text-red-700">Erro ao carregar pedidos.</p>;
+  if (error) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar pedidos.</p>;
 
   const cards: CardPedido[] = (data ?? []).map((p) => {
     const itens = [...(p.pedido_itens ?? [])].sort((a, b) => a.ordem - b.ordem);
@@ -44,7 +44,7 @@ export default function KanbanPage() {
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold">Kanban</h1>
-          <p className="text-xs text-cinza/60">Arraste os cards (no celular, segure um instante) ou use ← →</p>
+          <p className="text-xs text-cinza/60">Arraste os cards (no celular, segure um instante) ou use as setas</p>
         </div>
         <Link href="/pedidos/novo" className="rounded-lg bg-roxo px-4 py-2 text-sm font-semibold text-white hover:bg-roxo-escuro">
           + Pedido

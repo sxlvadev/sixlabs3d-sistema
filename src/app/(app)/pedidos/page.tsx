@@ -11,7 +11,7 @@ async function Carregar() {
     .select("id, numero, status, canal, data_entrega, desconto, clientes(nome), pedido_itens(quantidade, preco_unitario, custo_unitario)")
     .order("data_entrega", { ascending: true, nullsFirst: false })
     .order("numero", { ascending: false });
-  if (error) return <p className="rounded-xl bg-red-50 p-4 text-sm text-red-700">Erro ao carregar pedidos.</p>;
+  if (error) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar pedidos.</p>;
 
   const linhas: LinhaPedido[] = (data ?? []).map((p) => {
     const itens = (p.pedido_itens ?? []).map((i) => ({
