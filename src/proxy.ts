@@ -1,8 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { COOKIE_MANTER, ajustarValidade, querManter } from "@/lib/supabase/sessao";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const manter = querManter(request.cookies.get(COOKIE_MANTER)?.value);
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -14,7 +16,7 @@ export async function proxy(request: NextRequest) {
           lista.forEach(({ name, value }) => request.cookies.set(name, value));
           response = NextResponse.next({ request });
           lista.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options),
+            response.cookies.set(name, value, ajustarValidade(options, manter)),
           );
         },
       },

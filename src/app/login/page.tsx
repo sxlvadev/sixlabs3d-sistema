@@ -44,6 +44,11 @@ export default function LoginPage() {
           />
         </label>
 
+        <label className="flex min-h-6 cursor-pointer items-center gap-2 text-sm">
+          <input name="manter" type="checkbox" defaultChecked className="size-4 accent-roxo" />
+          Manter conectado
+        </label>
+
         {estado.erro && (
           <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
             {estado.erro}
