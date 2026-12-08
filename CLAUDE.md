@@ -19,11 +19,12 @@ CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pag
 - Preço: sempre mostrar **preço estimado** (custo × (1 + margem)) e permitir **preço manual** que sobrescreve. Lucro real usa o preço efetivo (manual ?? estimado).
 - Custo por peça: filamento (g/1000 × preço/kg) + energia (h × W/1000 × tarifa) + desgaste (h × R$/h) + acabamento (h × R$/h), tudo × (1 + margem de falha). Funções puras em `src/lib/custos.ts`. Parâmetros na tabela `configuracoes` (linha única).
 - Itens de pedido copiam peso/tempo/preço/custo do catálogo no momento (pedidos antigos não mudam).
+- Estoque de filamento só muda via RPC `ajustar_filamento(p_filamento, p_gramas, p_motivo, p_pedido)`, que grava em `movimentacoes_filamento`. Nunca dar update direto em `gramas_restantes`.
 - Baixa de filamento automática quando o pedido entra em "Pronto", uma vez só (flag `baixa_estoque_feita`).
 - Kanban: Orçamento → Aprovado → Produzindo → Acabamento → Pronto → Entregue. Destacar atrasados.
 
 ## Etapas (o dono testa cada uma antes da próxima)
-0 Setup ✓ · 1 Supabase + login + layout ✓ · 2 Configurações ✓ · 3 Clientes ✓ · 4 Filamentos · 5 Catálogo + custos · 6 Pedidos · 7 Kanban + baixa · 8 PDF · 9 Dashboard · 10 Deploy
+0 Setup ✓ · 1 Supabase + login + layout ✓ · 2 Configurações ✓ · 3 Clientes ✓ · 4 Filamentos ✓ · 5 Catálogo + custos · 6 Pedidos · 7 Kanban + baixa · 8 PDF · 9 Dashboard · 10 Deploy
 
 ## Convenções técnicas
 - Auth via `src/proxy.ts` (Next 16 renomeou middleware → proxy). Rotas privadas em `src/app/(app)/`.
