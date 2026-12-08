@@ -46,5 +46,5 @@ CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pag
 ## Ambiente
 Windows. Node instalado em `C:\Program Files\nodejs`.
 Produção: https://sixlabs3d-sistema.vercel.app (Vercel, time SYBAU) — deploy automático a cada push na `main` do GitHub `sxlvadev/sixlabs3d-sistema` (privado).
-Supabase: projeto `sixlabs3d` (ref `dmmcpkypvgmlrltvoqjt`, região sa-east-1). Chaves em `.env.local` (modelo em `.env.example`).
+Supabase: projeto `sixlabs3d` (região sa-east-1). Chaves em `.env.local` (modelo em `.env.example`).
 Impressora: Bambu Lab X2D (consumo estimado 200 W). Tarifa Equatorial MA B1: R$ 0,8888/kWh.
