@@ -1,0 +1,387 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useState } from "react";
+import { calcularCusto, formatarTempo, precoKgPara, type ParamsCusto } from "@/lib/custos";
+import type { FilamentoResumo } from "@/lib/dados";
+import { reais } from "@/lib/format";
+import { salvarPedido } from "./actions";
+import { CANAIS, STATUS, totaisPedido, type ItemPedido, type Pedido } from "./tipos";
+
+export type ProdutoParaPedido = {
+  id: string;
+  nome: string;
+  material: string;
+  filamento_id: string | null;
+  peso_medio_g: number;
+  tempo_medio_min: number;
+  tempo_acabamento_min: number;
+  preco: number;
+};
+
+const campo =
+  "mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
+const pequeno = "w-full rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm outline-none focus:border-roxo";
+
+const novaChave = () => Math.random().toString(36).slice(2);
+const n = (s: string) => {
+  const v = Number(s.replace(",", "."));
+  return Number.isFinite(v) ? v : 0;
+};
+
+export function FormPedido({
+  pedido,
+  itensIniciais,
+  clientes,
+  produtos,
+  filamentos,
+  params,
+  entregaPadrao,
+}: {
+  pedido?: Pedido;
+  itensIniciais?: ItemPedido[];
+  clientes: { id: string; nome: string }[];
+  produtos: ProdutoParaPedido[];
+  filamentos: FilamentoResumo[];
+  params: ParamsCusto;
+  entregaPadrao: string;
+}) {
+  const [estado, acao, salvando] = useActionState(salvarPedido, {});
+  const [itens, setItens] = useState<ItemPedido[]>(itensIniciais ?? []);
+  const [desconto, setDesconto] = useState(String(pedido?.desconto || ""));
+  const [abrirAvulso, setAbrirAvulso] = useState(false);
+  const rolos = filamentos.filter((f) => f.ativo);
+
+  const custoDe = (i: Pick<ItemPedido, "peso_g" | "tempo_min" | "tempo_acabamento_min" | "filamento_id">, material = "PLA") => {
+    const { precoKg } = precoKgPara(material, i.filamento_id, filamentos);
+    return calcularCusto({ peso_g: i.peso_g, tempo_min: i.tempo_min, tempo_acabamento_min: i.tempo_acabamento_min, preco_kg: precoKg }, params);
+  };
+
+  function adicionarProduto(id: string) {
+    const p = produtos.find((x) => x.id === id);
+    if (!p) return;
+    const filamento_id =
+      p.filamento_id ?? rolos.find((f) => f.material.toLowerCase() === p.material.toLowerCase())?.id ?? null;
+    const base = { peso_g: p.peso_medio_g, tempo_min: p.tempo_medio_min, tempo_acabamento_min: p.tempo_acabamento_min, filamento_id };
+    setItens((xs) => [
+      ...xs,
+      { chave: novaChave(), produto_id: p.id, descricao: p.nome, quantidade: 1, preco_unitario: p.preco, ...base, custo_unitario: custoDe(base, p.material).total },
+    ]);
+  }
+
+  function atualizar(chave: string, mudanca: Partial<ItemPedido>) {
+    setItens((xs) =>
+      xs.map((i) => {
+        if (i.chave !== chave) return i;
+        const novo = { ...i, ...mudanca };
+        // recalcula custo se mudou algo que afeta o custo
+        if ("filamento_id" in mudanca || "peso_g" in mudanca || "tempo_min" in mudanca || "tempo_acabamento_min" in mudanca) {
+          const mat = filamentos.find((f) => f.id === novo.filamento_id)?.material;
+          novo.custo_unitario = custoDe(novo, mat).total;
+        }
+        return novo;
+      }),
+    );
+  }
+
+  const t = totaisPedido(itens, n(desconto));
+
+  return (
+    <form action={acao} className="space-y-4">
+      {pedido && <input type="hidden" name="id" value={pedido.id} />}
+      <input type="hidden" name="itens" value={JSON.stringify(itens)} />
+
+      <section className="space-y-4 rounded-xl bg-white p-4 shadow-sm md:p-6">
+        <label className="block text-sm font-medium">
+          Cliente *
+          <div className="flex gap-2">
+            <select name="cliente_id" required defaultValue={pedido?.cliente_id ?? ""} className={campo}>
+              <option value="" disabled>
+                Escolha...
+              </option>
+              {clientes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </select>
+            <Link href="/clientes/novo" className="mt-1 flex items-center rounded-lg bg-roxo-claro px-3 text-sm font-medium whitespace-nowrap text-roxo">
+              + Novo
+            </Link>
+          </div>
+        </label>
+
+        <fieldset>
+          <legend className="text-sm font-medium">Canal de origem</legend>
+          <div className="mt-1 grid grid-cols-4 gap-2">
+            {CANAIS.map((c) => (
+              <label key={c.valor} className="cursor-pointer">
+                <input type="radio" name="canal" value={c.valor} defaultChecked={(pedido?.canal ?? "whatsapp") === c.valor} className="peer sr-only" />
+                <span className="block rounded-lg border border-zinc-300 py-2 text-center text-xs font-medium peer-checked:border-roxo peer-checked:bg-roxo-claro peer-checked:text-roxo md:text-sm">
+                  {c.icone} {c.rotulo}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block text-sm font-medium">
+            Entrega
+            <input name="data_entrega" type="date" defaultValue={pedido ? (pedido.data_entrega ?? "") : entregaPadrao} className={campo} />
+          </label>
+          <label className="block text-sm font-medium">
+            Status
+            <select name="status" defaultValue={pedido?.status ?? "orcamento"} className={campo}>
+              {STATUS.map((s) => (
+                <option key={s.valor} value={s.valor}>
+                  {s.rotulo}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-xl bg-white p-4 shadow-sm md:p-6">
+        <h2 className="font-semibold">🧾 Itens</h2>
+
+        {itens.length === 0 && <p className="text-sm text-cinza/60">Nenhum item ainda.</p>}
+
+        <ul className="space-y-2">
+          {itens.map((i) => (
+            <li key={i.chave} className="rounded-lg border border-zinc-200 p-3">
+              <div className="flex items-start gap-2">
+                <input
+                  value={i.descricao}
+                  onChange={(e) => atualizar(i.chave, { descricao: e.target.value })}
+                  className="min-w-0 flex-1 rounded border-0 bg-transparent p-0 font-semibold outline-none focus:ring-0"
+                  aria-label="Descrição"
+                />
+                {!i.produto_id && <span className="rounded bg-zinc-100 px-1.5 text-[10px] text-cinza/60">avulso</span>}
+                <button type="button" onClick={() => setItens((xs) => xs.filter((x) => x.chave !== i.chave))} className="text-sm text-red-500" aria-label="Remover item">
+                  ✕
+                </button>
+              </div>
+
+              <div className="mt-2 grid grid-cols-[auto_1fr] items-center gap-2 md:grid-cols-[auto_1fr_1fr]">
+                <div className="flex items-center rounded-lg border border-zinc-300">
+                  <button type="button" onClick={() => atualizar(i.chave, { quantidade: Math.max(1, i.quantidade - 1) })} className="px-3 py-1.5 text-lg">
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    min="1"
+                    inputMode="numeric"
+                    value={i.quantidade}
+                    onChange={(e) => atualizar(i.chave, { quantidade: Math.max(1, Math.round(n(e.target.value))) })}
+                    className="w-12 border-x border-zinc-300 py-1.5 text-center outline-none"
+                    aria-label="Quantidade"
+                  />
+                  <button type="button" onClick={() => atualizar(i.chave, { quantidade: i.quantidade + 1 })} className="px-3 py-1.5 text-lg">
+                    +
+                  </button>
+                </div>
+                <label className="flex items-center gap-1 text-xs text-cinza/60">
+                  R$/un
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    inputMode="decimal"
+                    value={i.preco_unitario}
+                    onChange={(e) => atualizar(i.chave, { preco_unitario: n(e.target.value) })}
+                    className={pequeno}
+                  />
+                </label>
+                <select
+                  value={i.filamento_id ?? ""}
+                  onChange={(e) => atualizar(i.chave, { filamento_id: e.target.value || null })}
+                  className={`${pequeno} col-span-2 md:col-span-1`}
+                  aria-label="Filamento"
+                >
+                  <option value="">Sem filamento (não dá baixa)</option>
+                  {rolos.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.material} {f.cor}
+                      {f.marca ? ` · ${f.marca}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {!i.produto_id && (
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  <label className="text-xs text-cinza/60">
+                    Peso (g)
+                    <input type="number" min="0" inputMode="decimal" value={i.peso_g || ""} onChange={(e) => atualizar(i.chave, { peso_g: n(e.target.value) })} className={pequeno} />
+                  </label>
+                  <label className="text-xs text-cinza/60">
+                    Impressão (min)
+                    <input type="number" min="0" inputMode="numeric" value={i.tempo_min || ""} onChange={(e) => atualizar(i.chave, { tempo_min: Math.round(n(e.target.value)) })} className={pequeno} />
+                  </label>
+                  <label className="text-xs text-cinza/60">
+                    Acabam. (min)
+                    <input type="number" min="0" inputMode="numeric" value={i.tempo_acabamento_min || ""} onChange={(e) => atualizar(i.chave, { tempo_acabamento_min: Math.round(n(e.target.value)) })} className={pequeno} />
+                  </label>
+                </div>
+              )}
+
+              <p className="mt-2 flex justify-between text-xs text-cinza/60">
+                <span>
+                  {Math.round(i.peso_g * i.quantidade)} g · {formatarTempo(i.tempo_min * i.quantidade)} · custo {reais(i.custo_unitario)}/un
+                </span>
+                <b className="text-sm text-cinza">{reais(i.quantidade * i.preco_unitario)}</b>
+              </p>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex flex-col gap-2 md:flex-row">
+          <select
+            value=""
+            onChange={(e) => {
+              adicionarProduto(e.target.value);
+              e.target.value = "";
+            }}
+            className={`${campo} mt-0 flex-1`}
+            aria-label="Adicionar do catálogo"
+          >
+            <option value="">+ Adicionar do catálogo...</option>
+            {produtos.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nome} — {reais(p.preco)}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={() => setAbrirAvulso(true)} className="rounded-lg border border-dashed border-roxo px-4 py-2.5 text-sm font-medium text-roxo">
+            + Item avulso
+          </button>
+        </div>
+
+        {abrirAvulso && (
+          <ItemAvulso
+            rolos={rolos}
+            custoDe={custoDe}
+            onAdicionar={(item) => {
+              setItens((xs) => [...xs, { ...item, chave: novaChave() }]);
+              setAbrirAvulso(false);
+            }}
+            onCancelar={() => setAbrirAvulso(false)}
+          />
+        )}
+      </section>
+
+      <section className="space-y-2 rounded-xl bg-white p-4 shadow-sm md:p-6">
+        <div className="flex justify-between text-sm">
+          <span>Subtotal</span>
+          <span>{reais(t.subtotal)}</span>
+        </div>
+        <label className="flex items-center justify-between text-sm">
+          <span>Desconto (R$)</span>
+          <input name="desconto" type="number" step="0.01" min="0" inputMode="decimal" value={desconto} onChange={(e) => setDesconto(e.target.value)} className="w-28 rounded-lg border border-zinc-300 px-2 py-1.5 text-right outline-none focus:border-roxo" />
+        </label>
+        <div className="flex justify-between border-t border-zinc-200 pt-2 text-lg font-bold">
+          <span>Total</span>
+          <span className="text-roxo">{reais(t.total)}</span>
+        </div>
+        <div className={`flex justify-between rounded-lg px-3 py-2 text-sm ${t.lucro >= 0 ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"}`}>
+          <span>Custo {reais(t.custo)}</span>
+          <b>
+            Lucro {reais(t.lucro)}
+            {t.total > 0 && ` (${Math.round((t.lucro / t.total) * 100)}%)`}
+          </b>
+        </div>
+      </section>
+
+      <section className="rounded-xl bg-white p-4 shadow-sm md:p-6">
+        <label className="block text-sm font-medium">
+          Observações
+          <textarea name="observacoes" rows={3} defaultValue={pedido?.observacoes ?? ""} placeholder="Cores, personalização, endereço..." className={campo} />
+        </label>
+      </section>
+
+      {estado.erro && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{estado.erro}</p>}
+
+      <div className="sticky bottom-20 flex gap-2 md:bottom-4">
+        <button disabled={salvando} className="flex-1 rounded-lg bg-roxo py-3 font-semibold text-white shadow-lg hover:bg-roxo-escuro disabled:opacity-60 md:flex-none md:px-10">
+          {salvando ? "Salvando..." : "Salvar pedido"}
+        </button>
+        <Link href="/pedidos" className="rounded-lg border border-zinc-300 bg-white px-5 py-3 font-medium shadow-lg">
+          Cancelar
+        </Link>
+      </div>
+    </form>
+  );
+}
+
+function ItemAvulso({
+  rolos,
+  custoDe,
+  onAdicionar,
+  onCancelar,
+}: {
+  rolos: FilamentoResumo[];
+  custoDe: (i: Pick<ItemPedido, "peso_g" | "tempo_min" | "tempo_acabamento_min" | "filamento_id">, material?: string) => ReturnType<typeof calcularCusto>;
+  onAdicionar: (i: Omit<ItemPedido, "chave">) => void;
+  onCancelar: () => void;
+}) {
+  const [descricao, setDescricao] = useState("");
+  const [peso, setPeso] = useState("");
+  const [tempo, setTempo] = useState("");
+  const [acab, setAcab] = useState("");
+  const [filamentoId, setFilamentoId] = useState(rolos[0]?.id ?? "");
+  const [preco, setPreco] = useState("");
+
+  const base = { peso_g: n(peso), tempo_min: Math.round(n(tempo)), tempo_acabamento_min: Math.round(n(acab)), filamento_id: filamentoId || null };
+  const c = custoDe(base, rolos.find((f) => f.id === filamentoId)?.material);
+
+  return (
+    <div className="space-y-2 rounded-lg border-2 border-roxo/30 bg-roxo-claro/40 p-3">
+      <p className="text-sm font-semibold">Item avulso (peça sob medida)</p>
+      <input value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Descrição *" className={pequeno} />
+      <div className="grid grid-cols-3 gap-2">
+        <input type="number" min="0" inputMode="decimal" value={peso} onChange={(e) => setPeso(e.target.value)} placeholder="Peso (g)" className={pequeno} />
+        <input type="number" min="0" inputMode="numeric" value={tempo} onChange={(e) => setTempo(e.target.value)} placeholder="Impressão (min)" className={pequeno} />
+        <input type="number" min="0" inputMode="numeric" value={acab} onChange={(e) => setAcab(e.target.value)} placeholder="Acabam. (min)" className={pequeno} />
+      </div>
+      <select value={filamentoId} onChange={(e) => setFilamentoId(e.target.value)} className={pequeno} aria-label="Filamento">
+        <option value="">Sem filamento</option>
+        {rolos.map((f) => (
+          <option key={f.id} value={f.id}>
+            {f.material} {f.cor}
+            {f.marca ? ` · ${f.marca}` : ""}
+          </option>
+        ))}
+      </select>
+      <div className="flex items-center gap-2 text-sm">
+        <span className="text-cinza/70">
+          Custo {reais(c.total)} · estimado <b className="text-roxo">{reais(c.precoEstimado)}</b>
+        </span>
+        <input type="number" step="0.01" min="0" inputMode="decimal" value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="Preço manual" className={`${pequeno} ml-auto w-32`} />
+      </div>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={!descricao.trim()}
+          onClick={() =>
+            onAdicionar({
+              produto_id: null,
+              descricao: descricao.trim(),
+              quantidade: 1,
+              preco_unitario: preco.trim() ? n(preco) : c.precoEstimado,
+              ...base,
+              custo_unitario: c.total,
+            })
+          }
+          className="rounded-lg bg-roxo px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+        >
+          Adicionar
+        </button>
+        <button type="button" onClick={onCancelar} className="rounded-lg px-4 py-2 text-sm">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  );
+}

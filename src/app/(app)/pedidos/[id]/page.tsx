@@ -1,0 +1,56 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { FormPedido } from "../FormPedido";
+import { excluirPedido } from "../actions";
+import { dadosFormPedido } from "../dados";
+import { estaAtrasado, hojeISO, type ItemPedido, type Pedido } from "../tipos";
+import { BotaoExcluir } from "./BotaoExcluir";
+
+async function Carregar({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const [{ data: p }, { data: itens }, d] = await Promise.all([
+    supabase.from("pedidos").select("*").eq("id", id).maybeSingle(),
+    supabase.from("pedido_itens").select("*").eq("pedido_id", id).order("ordem"),
+    dadosFormPedido(),
+  ]);
+  if (!p) notFound();
+
+  const pedido: Pedido = { ...p, desconto: Number(p.desconto) };
+  const itensIniciais: ItemPedido[] = (itens ?? []).map((i) => ({
+    chave: i.id,
+    produto_id: i.produto_id,
+    descricao: i.descricao,
+    quantidade: i.quantidade,
+    preco_unitario: Number(i.preco_unitario),
+    peso_g: Number(i.peso_g),
+    tempo_min: i.tempo_min,
+    tempo_acabamento_min: i.tempo_acabamento_min,
+    filamento_id: i.filamento_id,
+    custo_unitario: Number(i.custo_unitario),
+  }));
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2">
+        <h1 className="text-xl font-bold">Pedido #{p.numero}</h1>
+        {estaAtrasado(p, hojeISO()) && (
+          <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">ATRASADO</span>
+        )}
+      </div>
+      <FormPedido pedido={pedido} itensIniciais={itensIniciais} {...d} entregaPadrao="" />
+      <BotaoExcluir id={p.id} numero={p.numero} acao={excluirPedido} />
+    </div>
+  );
+}
+
+export default function EditarPedidoPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <div className="mx-auto max-w-2xl">
+      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+        <Carregar params={params} />
+      </Suspense>
+    </div>
+  );
+}

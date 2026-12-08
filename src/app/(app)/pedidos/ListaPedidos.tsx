@@ -1,0 +1,100 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { reais } from "@/lib/format";
+import { STATUS, estaAtrasado, formatarData, infoCanal, infoStatus } from "./tipos";
+
+export type LinhaPedido = {
+  id: string;
+  numero: number;
+  cliente: string;
+  status: string;
+  canal: string;
+  data_entrega: string | null;
+  total: number;
+  lucro: number;
+  qtdItens: number;
+};
+
+export function ListaPedidos({ pedidos, hoje }: { pedidos: LinhaPedido[]; hoje: string }) {
+  // padrão: tudo que ainda não foi entregue
+  const [filtro, setFiltro] = useState<string>("abertos");
+  const visiveis = pedidos.filter((p) =>
+    filtro === "abertos" ? p.status !== "entregue" : filtro === "atrasados" ? estaAtrasado(p, hoje) : filtro === "todos" || p.status === filtro,
+  );
+  const atrasados = pedidos.filter((p) => estaAtrasado(p, hoje)).length;
+
+  return (
+    <div className="space-y-3">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
+        <Chip ativo={filtro === "abertos"} onClick={() => setFiltro("abertos")}>Em aberto</Chip>
+        {atrasados > 0 && (
+          <Chip ativo={filtro === "atrasados"} onClick={() => setFiltro("atrasados")} alerta>
+            ⚠️ Atrasados ({atrasados})
+          </Chip>
+        )}
+        {STATUS.map((s) => (
+          <Chip key={s.valor} ativo={filtro === s.valor} onClick={() => setFiltro(s.valor)}>
+            {s.rotulo}
+          </Chip>
+        ))}
+        <Chip ativo={filtro === "todos"} onClick={() => setFiltro("todos")}>Todos</Chip>
+      </div>
+
+      {visiveis.length === 0 && (
+        <p className="rounded-xl bg-white p-8 text-center text-sm text-cinza/60 shadow-sm">
+          {pedidos.length === 0 ? "Nenhum pedido ainda." : "Nenhum pedido neste filtro."}
+        </p>
+      )}
+
+      <ul className="space-y-2">
+        {visiveis.map((p) => {
+          const st = infoStatus(p.status);
+          const atrasado = estaAtrasado(p, hoje);
+          return (
+            <li key={p.id}>
+              <Link
+                href={`/pedidos/${p.id}`}
+                className={`block rounded-xl bg-white p-3 shadow-sm hover:ring-2 hover:ring-roxo/20 ${atrasado ? "border-l-4 border-red-500" : ""}`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-cinza/50">#{p.numero}</span>
+                  <span className="min-w-0 flex-1 truncate font-semibold">{p.cliente}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.cor}`}>{st.rotulo}</span>
+                </div>
+                <div className="mt-1 flex items-center justify-between text-sm text-cinza/70">
+                  <span>
+                    {infoCanal(p.canal).icone} {p.qtdItens} {p.qtdItens === 1 ? "item" : "itens"} ·{" "}
+                    <span className={atrasado ? "font-bold text-red-600" : ""}>
+                      📅 {formatarData(p.data_entrega)}
+                      {atrasado && " (atrasado)"}
+                    </span>
+                  </span>
+                  <span className="text-right">
+                    <b className="text-cinza">{reais(p.total)}</b>
+                    <span className={`block text-[11px] ${p.lucro < 0 ? "text-red-600" : "text-green-700"}`}>lucro {reais(p.lucro)}</span>
+                  </span>
+                </div>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function Chip({ ativo, onClick, children, alerta }: { ativo: boolean; onClick: () => void; children: React.ReactNode; alerta?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${
+        ativo ? (alerta ? "bg-red-600 text-white" : "bg-roxo text-white") : alerta ? "bg-red-50 text-red-700" : "bg-white text-cinza shadow-sm"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
