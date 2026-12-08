@@ -39,11 +39,13 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       validadeDias,
       prazoDias: Number(config.prazo_padrao_dias) || 7,
       entrega: p.data_entrega ? br(p.data_entrega) : null,
-      cliente: {
-        nome: cliente?.nome ?? "Cliente",
-        whatsapp: cliente?.whatsapp ? formatarTelefone(cliente.whatsapp) : null,
-        documento: cliente?.cnpj ? formatarCnpj(cliente.cnpj) : null,
-      },
+      cliente: cliente
+        ? {
+            nome: cliente.nome,
+            whatsapp: cliente.whatsapp ? formatarTelefone(cliente.whatsapp) : null,
+            documento: cliente.cnpj ? formatarCnpj(cliente.cnpj) : null,
+          }
+        : null,
       itens: lista,
       subtotal: t.subtotal,
       desconto: Number(p.desconto),

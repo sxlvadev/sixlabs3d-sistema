@@ -18,7 +18,7 @@ export type DadosOrcamento = {
   validadeDias: number;
   prazoDias: number;
   entrega: string | null;
-  cliente: { nome: string; whatsapp: string | null; documento: string | null };
+  cliente: { nome: string; whatsapp: string | null; documento: string | null } | null;
   itens: { descricao: string; quantidade: number; preco: number }[];
   subtotal: number;
   desconto: number;
@@ -80,12 +80,14 @@ export function DocumentoOrcamento({ d }: { d: DadosOrcamento }) {
           </View>
         </View>
 
-        <View style={s.caixa}>
+        {d.cliente && (
+          <View style={s.caixa}>
           <Text style={s.rotulo}>Cliente</Text>
           <Text style={s.negrito}>{d.cliente.nome}</Text>
           {d.cliente.whatsapp && <Text>WhatsApp {d.cliente.whatsapp}</Text>}
           {d.cliente.documento && <Text>CNPJ {d.cliente.documento}</Text>}
         </View>
+        )}
 
         <View style={s.tabela}>
           <View style={s.linhaCab}>

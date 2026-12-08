@@ -22,7 +22,6 @@ export async function salvarPedido(
   const canal = String(form.get("canal") ?? "whatsapp");
   const desconto = Number(String(form.get("desconto") ?? "0").replace(",", ".")) || 0;
 
-  if (!form.get("cliente_id")) return { erro: "Escolha o cliente." };
   if (itens.length === 0) return { erro: "Adicione pelo menos um item." };
   if (itens.some((i) => !i.descricao?.trim() || !(i.quantidade > 0)))
     return { erro: "Todo item precisa de descrição e quantidade." };
@@ -33,7 +32,7 @@ export async function salvarPedido(
   const { data: id, error } = await supabase.rpc("salvar_pedido", {
     p_pedido: {
       id: String(form.get("id") ?? ""),
-      cliente_id: String(form.get("cliente_id")),
+      cliente_id: String(form.get("cliente_id") ?? ""),
       status,
       canal,
       data_entrega: String(form.get("data_entrega") ?? ""),

@@ -93,11 +93,11 @@ export function FormPedido({
 
       <section className="space-y-4 rounded-lg bg-white p-4 md:p-6 border border-linha">
         <label className="block text-sm font-medium">
-          Cliente *
+          Cliente <span className="font-normal text-cinza/50">(opcional)</span>
           <div className="flex gap-2">
-            <select name="cliente_id" required defaultValue={pedido?.cliente_id ?? ""} className={campo}>
-              <option value="" disabled>
-                Escolha...
+            <select name="cliente_id" defaultValue={pedido?.cliente_id ?? ""} className={campo}>
+              <option value="">
+                Sem cliente
               </option>
               {clientes.map((c) => (
                 <option key={c.id} value={c.id}>

@@ -32,7 +32,7 @@ const ferramenta = {
   type: "function",
   function: {
     name: "montar_pedido",
-    description: "Entrega o pedido pronto para o dono conferir no formulário. Só chame quando tiver cliente e itens.",
+    description: "Entrega o pedido pronto para o dono conferir no formulário. Só chame quando tiver os itens (cliente é opcional).",
     parameters: {
       type: "object",
       properties: {
@@ -79,7 +79,8 @@ Regras:
 - Item que não está no catálogo: produto null (item avulso) e pergunte o preço se ele não disse.
 - Datas relativas ("sexta", "semana que vem") viram YYYY-MM-DD a partir de hoje. Sem data: hoje + ${d.params.prazo_padrao_dias ?? 7} dias.
 - Canal padrão: whatsapp. Desconto em %: converta para reais usando os preços.
-- Falta algo essencial (cliente ou itens)? Faça UMA pergunta por vez. Tendo o essencial, chame a ferramenta sem pedir confirmação.
+- Cliente é opcional: se ele não disser, não pergunte (cliente null).
+- Faltam os itens? Faça UMA pergunta por vez. Tendo o essencial, chame a ferramenta sem pedir confirmação.
 - Nunca invente preços: sem preço dito, preco_unitario null.
 Hoje: ${hoje} (${diaSemana}).
 Canais: ${CANAIS.map((c) => c.valor).join(", ")}.
@@ -141,7 +142,7 @@ ${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join
   const cliente = pelo(d.clientes, "C", a.cliente);
   const rolos = d.filamentos.filter((f) => f.ativo);
   const avisos: string[] = [];
-  if (!cliente) avisos.push(a.cliente_texto ? `"${a.cliente_texto}" não está no cadastro: escolha o cliente ou toque em + Novo.` : "Escolha o cliente.");
+  if (!cliente && a.cliente_texto) avisos.push(`"${a.cliente_texto}" não está no cadastro: escolha o cliente, toque em + Novo ou deixe sem cliente.`);
 
   const itens: ItemPedido[] = (a.itens ?? []).flatMap((i, n): ItemPedido[] => {
     const quantidade = Math.max(1, Math.round(Number(i.quantidade) || 1));
