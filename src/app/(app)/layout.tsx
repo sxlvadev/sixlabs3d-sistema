@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ChatAssistente } from "@/components/ChatAssistente";
 import { MenuInferior, MenuLateral } from "@/components/Menu";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -11,6 +12,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </header>
         <main className="flex-1 p-4 pb-24 md:p-8 md:pb-8">{children}</main>
       </div>
+      <ChatAssistente />
       <MenuInferior />
     </div>
   );

@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 
-/** Ícone de traço único (lucide), 1.75 de espessura em todo o sistema */
+/** Ícone de traço único (lucide), traço 2 em todo o sistema (acompanha texto médio/semibold) */
 export function Icone({ i: I, className = "size-4" }: { i: LucideIcon; className?: string }) {
-  return <I className={className} strokeWidth={1.75} aria-hidden />;
+  return <I className={className} strokeWidth={2} aria-hidden />;
 }

@@ -1,0 +1,188 @@
+"use server";
+
+import { calcularCusto, precoKgPara } from "@/lib/custos";
+import { dadosFormPedido } from "../dados";
+import { CANAIS, hojeISO, type ItemPedido, type Pedido } from "../tipos";
+
+// Qualquer serviço compatível com a API da OpenAI (padrão: Google Gemini).
+// Trocar de serviço = trocar as variáveis IA_URL, IA_MODELO e GEMINI_API_KEY/IA_API_KEY. Chave só no servidor.
+const URL_IA = process.env.IA_URL || "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+const MODELO = process.env.IA_MODELO || "gemini-3.5-flash";
+const RESERVAS = (process.env.IA_RESERVAS ?? "gemini-flash-latest,gemini-flash-lite-latest").split(",").map((s) => s.trim()).filter(Boolean);
+
+export type Mensagem = { papel: "voce" | "assistente"; texto: string };
+
+/** O que a IA devolve na ferramenta (com códigos curtos C1/P1 em vez dos ids) */
+type Argumentos = {
+  cliente: string | null;
+  cliente_texto: string | null;
+  canal: string;
+  data_entrega: string | null;
+  desconto: number;
+  observacoes: string;
+  itens: { produto: string | null; descricao: string; quantidade: number; preco_unitario: number | null }[];
+};
+
+/** Pedido pronto para abrir no formulário */
+export type Rascunho = { pedido: Pedido; itens: ItemPedido[]; avisos: string[] };
+
+export type RespostaAssistente = { texto?: string; rascunho?: Rascunho; erro?: string };
+
+const ferramenta = {
+  type: "function",
+  function: {
+    name: "montar_pedido",
+    description: "Entrega o pedido pronto para o dono conferir no formulário. Só chame quando tiver cliente e itens.",
+    parameters: {
+      type: "object",
+      properties: {
+        cliente: { type: ["string", "null"], description: "código do cliente (ex.: C3), ou null se não está no cadastro" },
+        cliente_texto: { type: ["string", "null"], description: "nome dito pelo dono, quando não está no cadastro" },
+        canal: { type: "string", enum: CANAIS.map((c) => c.valor) },
+        data_entrega: { type: ["string", "null"], description: "YYYY-MM-DD" },
+        desconto: { type: "number", description: "desconto em R$ sobre o total (converta % em reais)" },
+        observacoes: { type: "string", description: "cores, personalização, endereço etc." },
+        itens: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              produto: { type: ["string", "null"], description: "código do produto (ex.: P2), ou null para item avulso" },
+              descricao: { type: "string" },
+              quantidade: { type: "integer", minimum: 1 },
+              preco_unitario: { type: ["number", "null"], description: "só se o dono disse um preço; senão null (usa o do catálogo)" },
+            },
+            required: ["produto", "descricao", "quantidade", "preco_unitario"],
+          },
+        },
+      },
+      required: ["cliente", "cliente_texto", "canal", "data_entrega", "desconto", "observacoes", "itens"],
+    },
+  },
+};
+
+export async function conversarAssistente(mensagens: Mensagem[]): Promise<RespostaAssistente> {
+  const chave = process.env.IA_API_KEY || process.env.GEMINI_API_KEY;
+  if (!chave) return { erro: "Falta a chave da IA (GEMINI_API_KEY) nas variáveis de ambiente." };
+  if (mensagens.length === 0 || mensagens.length > 40) return { erro: "Conversa inválida." };
+
+  const d = await dadosFormPedido();
+  const hoje = hojeISO();
+  const diaSemana = new Date(hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long" });
+
+  const sistema = `Você é o assistente de pedidos da SixLabs3D (impressão 3D em São Luís-MA). Fala com o dono, em português, de forma curta e direta.
+Objetivo: montar um pedido a partir do que ele disser e chamar a ferramenta montar_pedido.
+Regras:
+- Use SÓ os códigos (C1, P1...) das listas abaixo. Combine por aproximação (singular/plural, sem acento, palavras parciais): "chaveiros" casa com "Chaveiro X". Se só um item casa, use-o sem perguntar. Se mais de um casa, pergunte qual.
+- Produto do catálogo já tem preço: NÃO pergunte preço dele.
+- Cliente fora do cadastro: cliente null e cliente_texto com o nome.
+- Item que não está no catálogo: produto null (item avulso) e pergunte o preço se ele não disse.
+- Datas relativas ("sexta", "semana que vem") viram YYYY-MM-DD a partir de hoje. Sem data: hoje + ${d.params.prazo_padrao_dias ?? 7} dias.
+- Canal padrão: whatsapp. Desconto em %: converta para reais usando os preços.
+- Falta algo essencial (cliente ou itens)? Faça UMA pergunta por vez. Tendo o essencial, chame a ferramenta sem pedir confirmação.
+- Nunca invente preços: sem preço dito, preco_unitario null.
+Hoje: ${hoje} (${diaSemana}).
+Canais: ${CANAIS.map((c) => c.valor).join(", ")}.
+Clientes (código | nome):
+${d.clientes.map((c, i) => `C${i + 1} | ${c.nome}`).join("\n") || "(nenhum)"}
+Produtos (código | nome | preço R$):
+${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join("\n") || "(nenhum)"}`;
+
+  // tenta o modelo principal e, se estiver sobrecarregado/indisponível, os reservas
+  const modelos = [...new Set([MODELO, ...RESERVAS])];
+  let r: Response | null = null;
+  for (const modelo of modelos) {
+    try {
+      r = await fetch(URL_IA, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${chave}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: modelo,
+          temperature: 0.2,
+          tools: [ferramenta],
+          tool_choice: "auto",
+          messages: [
+            { role: "system", content: sistema },
+            ...mensagens.map((m) => ({ role: m.papel === "voce" ? "user" : "assistant", content: m.texto.slice(0, 4000) })),
+          ],
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(25000),
+      });
+    } catch {
+      r = null;
+      continue;
+    }
+    if (r.ok || ![404, 429, 500, 503].includes(r.status)) break;
+    console.error("assistente IA", modelo, r.status, (await r.text()).slice(0, 300));
+  }
+  if (!r) return { erro: "Não consegui falar com a IA. Tente de novo." };
+  if (r.status === 429) return { erro: "Limite grátis da IA atingido por agora. Espere um pouco e tente de novo." };
+  if (r.status === 503) return { erro: "A IA está sobrecarregada agora. Tente de novo em instantes." };
+  if (!r.ok) return { erro: `A IA respondeu com erro (${r.status}).` };
+
+  const json = await r.json();
+  const msg = json?.choices?.[0]?.message;
+  const chamada = msg?.tool_calls?.find((t: { function?: { name?: string } }) => t.function?.name === "montar_pedido");
+  if (!chamada) return { texto: String(msg?.content ?? "").trim() || "Pode repetir?" };
+
+  let a: Argumentos;
+  try {
+    a = JSON.parse(chamada.function.arguments);
+  } catch {
+    return { erro: "O assistente mandou um pedido mal formado. Tente de novo." };
+  }
+
+  // código curto -> registro (ignora códigos que não existem)
+  const pelo = <T,>(lista: T[], prefixo: string, cod: string | null) => {
+    const m = /^([A-Z])(\d+)$/i.exec(String(cod ?? "").trim());
+    return m && m[1].toUpperCase() === prefixo ? lista[Number(m[2]) - 1] : undefined;
+  };
+  const cliente = pelo(d.clientes, "C", a.cliente);
+  const rolos = d.filamentos.filter((f) => f.ativo);
+  const avisos: string[] = [];
+  if (!cliente) avisos.push(a.cliente_texto ? `"${a.cliente_texto}" não está no cadastro: escolha o cliente ou toque em + Novo.` : "Escolha o cliente.");
+
+  const itens: ItemPedido[] = (a.itens ?? []).flatMap((i, n): ItemPedido[] => {
+    const quantidade = Math.max(1, Math.round(Number(i.quantidade) || 1));
+    const precoDito = i.preco_unitario == null ? null : Math.max(0, Number(i.preco_unitario) || 0);
+    const prod = pelo(d.produtos, "P", i.produto);
+    if (!prod) {
+      const descricao = String(i.descricao ?? "").trim();
+      if (!descricao) return [];
+      if (precoDito == null) avisos.push(`"${descricao}" é avulso e está sem preço: preencha o R$/un.`);
+      return [{ chave: `a${n}`, produto_id: null, descricao, quantidade, preco_unitario: precoDito ?? 0, peso_g: 0, tempo_min: 0, tempo_acabamento_min: 0, filamento_id: null, custo_unitario: 0 }];
+    }
+    const filamento_id = prod.filamento_id ?? rolos.find((f) => f.material.toLowerCase() === prod.material.toLowerCase())?.id ?? null;
+    const { precoKg } = precoKgPara(prod.material, filamento_id, d.filamentos);
+    const custo = calcularCusto(
+      { peso_g: prod.peso_medio_g, tempo_min: prod.tempo_medio_min, tempo_acabamento_min: prod.tempo_acabamento_min, preco_kg: precoKg },
+      d.params,
+    ).total;
+    return [{
+      chave: `p${n}`,
+      produto_id: prod.id,
+      descricao: prod.nome,
+      quantidade,
+      preco_unitario: precoDito ?? prod.preco,
+      peso_g: prod.peso_medio_g,
+      tempo_min: prod.tempo_medio_min,
+      tempo_acabamento_min: prod.tempo_acabamento_min,
+      filamento_id,
+      custo_unitario: custo,
+    }];
+  });
+
+  const pedido: Pedido = {
+    id: "",
+    numero: 0,
+    cliente_id: cliente?.id ?? null,
+    status: "orcamento",
+    canal: (CANAIS.find((c) => c.valor === a.canal)?.valor ?? "whatsapp"),
+    data_entrega: /^\d{4}-\d{2}-\d{2}$/.test(a.data_entrega ?? "") ? a.data_entrega : null,
+    observacoes: String(a.observacoes ?? ""),
+    desconto: Math.max(0, Number(a.desconto) || 0),
+    baixa_estoque_feita: false,
+  };
+  return { rascunho: { pedido, itens, avisos } };
+}

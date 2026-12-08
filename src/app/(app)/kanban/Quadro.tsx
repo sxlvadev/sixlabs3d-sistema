@@ -146,7 +146,7 @@ function Card({
             <button
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => onMover(card.id, anterior)}
-              className="grid min-h-7 min-w-8 place-items-center rounded border border-linha bg-white text-xs hover:bg-zinc-50"
+              className="grid min-h-9 min-w-10 place-items-center rounded border border-linha bg-white text-xs hover:bg-zinc-50"
               aria-label="Voltar etapa"
             >
               <ArrowLeft className="size-3.5" aria-hidden />
@@ -155,7 +155,7 @@ function Card({
           <Link
             href={`/pedidos/${card.id}`}
             onPointerDown={(e) => e.stopPropagation()}
-            className="grid min-h-7 flex-1 place-items-center rounded border border-linha bg-white text-xs font-medium hover:bg-zinc-50"
+            className="grid min-h-9 flex-1 place-items-center rounded border border-linha bg-white text-xs font-medium hover:bg-zinc-50"
           >
             Abrir
           </Link>
@@ -163,7 +163,7 @@ function Card({
             <button
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => onMover(card.id, proximo)}
-              className="grid min-h-7 min-w-8 place-items-center rounded bg-roxo text-xs text-white hover:bg-roxo-escuro"
+              className="grid min-h-9 min-w-10 place-items-center rounded bg-roxo text-xs text-white hover:bg-roxo-escuro"
               aria-label="Avançar etapa"
             >
               <ArrowRight className="size-3.5" aria-hidden />

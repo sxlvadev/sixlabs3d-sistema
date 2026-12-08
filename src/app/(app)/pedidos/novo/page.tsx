@@ -1,11 +1,11 @@
 import { Suspense } from "react";
-import { FormPedido } from "../FormPedido";
+import { NovoPedido } from "./NovoPedido";
 import { dadosFormPedido } from "../dados";
 import { hojeISO, somarDias } from "../tipos";
 
 async function Carregar() {
   const d = await dadosFormPedido();
-  return <FormPedido {...d} entregaPadrao={somarDias(hojeISO(), d.params.prazo_padrao_dias ?? 7)} />;
+  return <NovoPedido {...d} entregaPadrao={somarDias(hojeISO(), d.params.prazo_padrao_dias ?? 7)} />;
 }
 
 export default function NovoPedidoPage() {

@@ -42,7 +42,7 @@ function Lateral({ path }: { path: string }) {
       </nav>
       <form action={sair}>
         <button className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-cinza/70 hover:bg-zinc-100">
-          <LogOut className="size-4" strokeWidth={1.75} aria-hidden /> Sair
+          <LogOut className="size-4" strokeWidth={2} aria-hidden /> Sair
         </button>
       </form>
     </aside>
@@ -72,7 +72,7 @@ function Inferior({ path }: { path: string }) {
           maisAtivo || path === "/mais" ? "text-roxo" : "text-cinza/70"
         }`}
       >
-        <IconeMenu className="size-5" strokeWidth={1.75} aria-hidden />
+        <IconeMenu className="size-5" strokeWidth={2} aria-hidden />
         Mais
       </Link>
     </nav>

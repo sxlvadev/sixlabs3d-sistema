@@ -22,7 +22,7 @@ export default function MaisPage() {
         ))}
       <form action={sair}>
         <button className="mt-4 w-full rounded-lg bg-white p-4 text-left font-medium text-red-600 border border-linha">
-          <LogOut className="mr-2 inline size-5" strokeWidth={1.75} aria-hidden />Sair
+          <LogOut className="mr-2 inline size-5" strokeWidth={2} aria-hidden />Sair
         </button>
       </form>
     </div>

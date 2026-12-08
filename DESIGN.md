@@ -27,7 +27,7 @@ números grandes e alinhados, cor só onde há significado.
 - Fonte: Montserrat (corpo e títulos), `tabular-nums` global.
 - Raios: `rounded-md` (6px) em controles e cards do Kanban, `rounded-lg` (8px) em blocos. Nada acima disso, exceto pílulas de status.
 - Sombra: nenhuma em repouso. Elevação só no card sendo arrastado (`shadow-lg`). Nunca borda + sombra juntas.
-- Ícones: `lucide-react` via `components/Icone.tsx`, traço 1.75. Sem emoji na interface.
+- Ícones: `lucide-react` via `components/Icone.tsx`, traço 2 (casa com o texto médio/semibold). Sem emoji na interface.
 - Foco: contorno roxo 2px global (`:focus-visible`). `prefers-reduced-motion` zera transições.
 
 ## Regras de componentes
@@ -37,3 +37,9 @@ números grandes e alinhados, cor só onde há significado.
 
 ## Auditoria (2026-12-08)
 Removido: emojis como ícones, sombras difusas em ~30 blocos, `rounded-xl`, faixas laterais `border-l-4`, cartão roxo cheio no Painel, chips `rounded-full`. Pendente: revisar telas de formulário (estados de erro inline) com a mesma régua.
+
+## Polimento (make-interfaces-feel-better, 2026-12-08)
+- Títulos com `text-wrap: balance`, parágrafos com `pretty`; `antialiased` na raiz.
+- Botões encolhem para `scale(0.96)` ao pressionar (150ms ease-out, só scale/cor/opacidade); cards arrastáveis ficam de fora.
+- Alvos de toque: botões do Kanban ≥ 36×40px, do chat 40×40px.
+- Rejeitado de propósito: trocar bordas por sombras em cartões (a direção "oficina técnica" usa linha de 1px para estrutura; a skill aceita borda em UI densa).

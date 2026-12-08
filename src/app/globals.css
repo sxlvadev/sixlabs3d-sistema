@@ -27,3 +27,16 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }
+
+/* make-interfaces-feel-better: títulos equilibrados, texto sem viúvas */
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+
+/* resposta tátil ao toque: botões encolhem levemente ao pressionar
+   (cards arrastáveis do Kanban ficam de fora) */
+button:not(:disabled):not([aria-roledescription="draggable"]) {
+  transition-property: scale, background-color, color, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+button:not(:disabled):not([aria-roledescription="draggable"]):active { scale: 0.96; }
