@@ -24,7 +24,7 @@ CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pag
 - Kanban: Orçamento → Aprovado → Produzindo → Acabamento → Pronto → Entregue. Destacar atrasados.
 
 ## Etapas (o dono testa cada uma antes da próxima)
-0 Setup ✓ · 1 Supabase + login + layout ✓ · 2 Configurações ✓ · 3 Clientes ✓ · 4 Filamentos ✓ · 5 Catálogo + custos · 6 Pedidos · 7 Kanban + baixa · 8 PDF · 9 Dashboard · 10 Deploy
+0 Setup ✓ · 1 Supabase + login + layout ✓ · 2 Configurações ✓ · 3 Clientes ✓ · 4 Filamentos ✓ · 5 Catálogo + custos ✓ · 6 Pedidos · 7 Kanban + baixa · 8 PDF · 9 Dashboard · 10 Deploy
 
 ## Convenções técnicas
 - Auth via `src/proxy.ts` (Next 16 renomeou middleware → proxy). Rotas privadas em `src/app/(app)/`.
@@ -34,6 +34,8 @@ CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pag
 - Hooks de URL (`usePathname`, etc.) em Client Components também precisam de `<Suspense>` (ver `components/Menu.tsx`).
 - Páginas dinâmicas: tipar `params: Promise<{ id: string }>` direto (o `PageProps<...>` depende de tipos gerados).
 - CRUD padrão: lista (client, filtro local) + `novo/` + `[id]/` com o mesmo Form; telefone/CNPJ guardados só com dígitos (`lib/format.ts`).
+- Custo: usar sempre `calcularCusto`/`precoKgPara`/`precoEfetivo` de `lib/custos.ts` (preço/kg = rolo escolhido ou média dos rolos ativos do material). Preço estimado arredonda para cima em R$ 0,50. Leitura de config/filamentos em `lib/dados.ts`.
+- Fotos: upload direto do navegador para o bucket público `produtos` (reduz para 1200px WebP antes), via `lib/supabase/client.ts`.
 - Migrações SQL em `supabase/migrations/`, rodadas no SQL Editor do painel.
 - No Windows PowerShell 5.1, não reescrever arquivos com `Get-Content`/`Set-Content` (estraga UTF-8).
 
