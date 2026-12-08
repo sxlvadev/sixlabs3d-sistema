@@ -24,7 +24,7 @@ CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pag
 - Kanban: Orçamento → Aprovado → Produzindo → Acabamento → Pronto → Entregue. Destacar atrasados.
 
 ## Etapas (o dono testa cada uma antes da próxima)
-0 Setup ✓ · 1 Supabase + login + layout ✓ · 2 Configurações ✓ · 3 Clientes ✓ · 4 Filamentos ✓ · 5 Catálogo + custos ✓ · 6 Pedidos ✓ · 7 Kanban + baixa ✓ · 8 PDF · 9 Dashboard · 10 Deploy
+0 Setup ✓ · 1 Supabase + login + layout ✓ · 2 Configurações ✓ · 3 Clientes ✓ · 4 Filamentos ✓ · 5 Catálogo + custos ✓ · 6 Pedidos ✓ · 7 Kanban + baixa ✓ · 8 PDF ✓ · 9 Dashboard · 10 Deploy
 
 ## Convenções técnicas
 - Auth via `src/proxy.ts` (Next 16 renomeou middleware → proxy). Rotas privadas em `src/app/(app)/`.
@@ -38,6 +38,7 @@ CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pag
 - Fotos: upload direto do navegador para o bucket público `produtos` (reduz para 1200px WebP antes), via `lib/supabase/client.ts`.
 - Pedidos: salvar sempre via RPC `salvar_pedido(p_pedido jsonb, p_itens jsonb)` (transação; reescreve os itens). Totais/atraso/datas em `pedidos/tipos.ts` (`totaisPedido`, `estaAtrasado`, `hojeISO` no fuso America/Fortaleza).
 - Status de pedido muda só via RPC `mudar_status_pedido(p_pedido, p_status)` (Kanban e formulário); ela chama `baixar_filamento_pedido`, que desconta uma vez (flag). Editar itens depois da baixa não desconta de novo.
+- PDF do orçamento: route handler `pedidos/[id]/orcamento/route.ts` + `@react-pdf/renderer` (`Documento.tsx`, fonte Montserrat em `assets/fontes/`, logo PNG, inclui observações do pedido).
 - Migrações SQL em `supabase/migrations/`, rodadas no SQL Editor do painel.
 - No Windows PowerShell 5.1, não reescrever arquivos com `Get-Content`/`Set-Content` (estraga UTF-8).
 

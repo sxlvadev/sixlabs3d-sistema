@@ -38,6 +38,13 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
         {estaAtrasado(p, hojeISO()) && (
           <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">ATRASADO</span>
         )}
+        <a
+          href={`/pedidos/${p.id}/orcamento`}
+          target="_blank"
+          className="ml-auto rounded-lg border border-roxo px-3 py-1.5 text-sm font-semibold text-roxo hover:bg-roxo-claro"
+        >
+          📄 Orçamento PDF
+        </a>
       </div>
       <FormPedido pedido={pedido} itensIniciais={itensIniciais} {...d} entregaPadrao="" />
       <BotaoExcluir id={p.id} numero={p.numero} acao={excluirPedido} />
