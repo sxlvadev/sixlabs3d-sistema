@@ -5,6 +5,7 @@ import { lerConfiguracoes } from "@/lib/dados";
 import { reais } from "@/lib/format";
 import { estaAtrasado, formatarData, hojeISO, infoStatus, somarDias, totaisPedido } from "./pedidos/tipos";
 import { nomeFilamento } from "./filamentos/tipos";
+import CardImpressora from "@/components/CardImpressora";
 
 type Linha = {
   id: string;
@@ -66,6 +67,8 @@ async function Painel() {
         <Numero titulo="Em andamento" valor={reais(emAndamento)} detalhe={`${abertos.length} pedido(s) aprovados`} />
         <Numero titulo="Orçamentos abertos" valor={String(orcamentos)} detalhe="aguardando resposta" href="/pedidos" />
       </div>
+
+      <CardImpressora />
 
       <Bloco titulo="Atrasados" vazio="Nenhum pedido atrasado." alerta={atrasados.length > 0}>
         {atrasados.map((p) => (
