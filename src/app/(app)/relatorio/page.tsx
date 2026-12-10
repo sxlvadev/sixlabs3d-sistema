@@ -12,7 +12,7 @@ type Linha = {
   desconto: number;
   entregue_em: string;
   created_at: string;
-  pedido_itens: { quantidade: number; preco_unitario: number; custo_unitario: number; peso_g: number; tempo_min: number; filamento_id: string | null }[];
+  pedido_itens: { quantidade: number; preco_unitario: number; custo_unitario: number; peso_g: number; tempo_min: number; filamento_id: string | null; cores?: { filamento_id: string | null; peso_g: number }[] | null; purga_g?: number | null }[];
 };
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -40,7 +40,7 @@ async function Relatorio({ mes }: { mes: string }) {
   const [{ data }, { data: rolos }] = await Promise.all([
     supabase
       .from("pedidos")
-      .select("canal, desconto, entregue_em, created_at, pedido_itens(quantidade, preco_unitario, custo_unitario, peso_g, tempo_min, filamento_id)")
+      .select("canal, desconto, entregue_em, created_at, pedido_itens(quantidade, preco_unitario, custo_unitario, peso_g, tempo_min, filamento_id, cores, purga_g)")
       .eq("status", "entregue")
       .gte("entregue_em", desde)
       .lt("entregue_em", ate),
@@ -60,10 +60,19 @@ async function Relatorio({ mes }: { mes: string }) {
     const t = totaisPedido(itens, Number(p.desconto));
     let gramas = 0, minutos = 0, filamentoR$ = 0;
     for (const i of p.pedido_itens) {
-      const g = Number(i.peso_g) * Number(i.quantidade);
-      gramas += g;
-      minutos += Number(i.tempo_min) * Number(i.quantidade);
-      filamentoR$ += (g / 1000) * ((i.filamento_id && precoRolo.get(i.filamento_id)) || precoMedio);
+      const qtd = Number(i.quantidade);
+      const preco = (id: string | null) => (id && precoRolo.get(id)) || precoMedio;
+      const extras = (Array.isArray(i.cores) ? i.cores : []).map((c) => ({ id: c.filamento_id, g: Number(c.peso_g) || 0 }));
+      const gExtras = extras.reduce((s, c) => s + c.g, 0);
+      const peso = Number(i.peso_g) || 0;
+      const purga = Number(i.purga_g) || 0;
+      const gPrincipal = Math.max(peso - gExtras - purga, 0);
+      const semPurga = gPrincipal + gExtras;
+      // preço médio das cores (a purga se espalha entre elas) × peso total com purga
+      const precoMedioItem = semPurga > 0 ? (gPrincipal * preco(i.filamento_id) + extras.reduce((s, c) => s + c.g * preco(c.id), 0)) / semPurga : preco(i.filamento_id);
+      gramas += peso * qtd;
+      minutos += Number(i.tempo_min) * qtd;
+      filamentoR$ += ((peso * precoMedioItem) / 1000) * qtd;
     }
     return { mes: mesDe(p.entregue_em), dias: Math.max(0, diasEntre(diaDe(p.created_at), diaDe(p.entregue_em))), canal: p.canal, total: t.total, lucro: t.lucro, gramas, minutos, filamentoR$ };
   });

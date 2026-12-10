@@ -21,6 +21,9 @@ export type Canal = (typeof CANAIS)[number]["valor"];
 export const infoStatus = (s: string) => STATUS.find((x) => x.valor === s) ?? STATUS[0];
 export const infoCanal = (c: string) => CANAIS.find((x) => x.valor === c) ?? CANAIS[3];
 
+/** Cor extra de uma peça (gramas por peça) */
+export type CorExtra = { filamento_id: string | null; peso_g: number };
+
 export type ItemPedido = {
   chave: string; // só para a lista na tela
   produto_id: string | null;
@@ -31,6 +34,10 @@ export type ItemPedido = {
   tempo_min: number;
   tempo_acabamento_min: number;
   filamento_id: string | null;
+  /** cores extras; a principal (filamento_id) fica com peso_g - soma delas - purga */
+  cores: CorExtra[];
+  /** gramas de purga (troca de cor) por peça; já incluídas em peso_g */
+  purga_g: number;
   custo_unitario: number;
 };
 

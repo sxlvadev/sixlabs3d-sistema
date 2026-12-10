@@ -79,6 +79,30 @@ export function precoKgPara(
   return { precoKg: arred(media), origem: "media" as const };
 }
 
+/**
+ * Preço/kg de uma peça com várias cores: média ponderada pelo peso de cada cor.
+ * pesoTotal = peso da peça (com purga); a principal fica com o que sobra depois das extras e da purga.
+ * A purga se espalha entre as cores na mesma proporção, então não muda a média.
+ */
+export function precoKgItem(
+  material: string,
+  filamentoId: string | null,
+  cores: { filamento_id: string | null; peso_g: number }[],
+  pesoTotal: number,
+  filamentos: { id: string; material: string; preco_kg: number; ativo: boolean }[],
+  purga = 0,
+) {
+  const principal = precoKgPara(material, filamentoId, filamentos).precoKg;
+  const extras = cores.filter((c) => c.peso_g > 0);
+  if (extras.length === 0) return principal;
+  const gExtras = extras.reduce((s, c) => s + c.peso_g, 0);
+  const gPrincipal = Math.max(pesoTotal - gExtras - purga, 0);
+  const total = gPrincipal + gExtras;
+  const soma =
+    gPrincipal * principal + extras.reduce((s, c) => s + c.peso_g * precoKgPara(material, c.filamento_id, filamentos).precoKg, 0);
+  return total > 0 ? arred(soma / total) : principal;
+}
+
 export function formatarTempo(min: number) {
   const h = Math.floor(min / 60);
   const m = min % 60;

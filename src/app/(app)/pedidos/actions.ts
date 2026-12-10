@@ -48,6 +48,8 @@ export async function salvarPedido(
       tempo_min: i.tempo_min,
       tempo_acabamento_min: i.tempo_acabamento_min,
       filamento_id: i.filamento_id,
+      cores: (i.cores ?? []).filter((c) => c.filamento_id && c.peso_g > 0),
+      purga_g: Math.max(0, Number(i.purga_g) || 0),
       custo_unitario: i.custo_unitario,
     })),
   });
