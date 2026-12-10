@@ -1,6 +1,9 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { calcularCusto, precoKgPara } from "@/lib/custos";
+import { soDigitos } from "@/lib/format";
+import { createClient } from "@/lib/supabase/server";
 import { dadosFormPedido } from "../dados";
 import { CANAIS, hojeISO, type ItemPedido, type Pedido } from "../tipos";
 
@@ -16,6 +19,7 @@ export type Mensagem = { papel: "voce" | "assistente"; texto: string };
 type Argumentos = {
   cliente: string | null;
   cliente_texto: string | null;
+  cliente_whatsapp: string | null;
   canal: string;
   data_entrega: string | null;
   desconto: number;
@@ -37,7 +41,8 @@ const ferramenta = {
       type: "object",
       properties: {
         cliente: { type: ["string", "null"], description: "código do cliente (ex.: C3), ou null se não está no cadastro" },
-        cliente_texto: { type: ["string", "null"], description: "nome dito pelo dono, quando não está no cadastro" },
+        cliente_texto: { type: ["string", "null"], description: "nome do cliente novo (fora do cadastro); o sistema cadastra" },
+        cliente_whatsapp: { type: ["string", "null"], description: "WhatsApp do cliente novo com DDD, se o dono disse" },
         canal: { type: "string", enum: CANAIS.map((c) => c.valor) },
         data_entrega: { type: ["string", "null"], description: "YYYY-MM-DD" },
         desconto: { type: "number", description: "desconto em R$ sobre o total (converta % em reais)" },
@@ -56,7 +61,7 @@ const ferramenta = {
           },
         },
       },
-      required: ["cliente", "cliente_texto", "canal", "data_entrega", "desconto", "observacoes", "itens"],
+      required: ["cliente", "cliente_texto", "cliente_whatsapp", "canal", "data_entrega", "desconto", "observacoes", "itens"],
     },
   },
 };
@@ -75,12 +80,13 @@ Objetivo: montar um pedido a partir do que ele disser e chamar a ferramenta mont
 Regras:
 - Use SÓ os códigos (C1, P1...) das listas abaixo. Combine por aproximação (singular/plural, sem acento, palavras parciais): "chaveiros" casa com "Chaveiro X". Se só um item casa, use-o sem perguntar. Se mais de um casa, pergunte qual.
 - Produto do catálogo já tem preço: NÃO pergunte preço dele.
-- Cliente fora do cadastro: cliente null e cliente_texto com o nome.
+- Cliente fora do cadastro: cliente null, cliente_texto com o nome e cliente_whatsapp se ele disse (o sistema cadastra o cliente sozinho). Antes, confira se não é um cliente do cadastro com nome parecido.
 - Item que não está no catálogo: produto null (item avulso) e pergunte o preço se ele não disse.
 - Datas relativas ("sexta", "semana que vem") viram YYYY-MM-DD a partir de hoje. Sem data: hoje + ${d.params.prazo_padrao_dias ?? 7} dias.
 - Canal padrão: whatsapp. Desconto em %: converta para reais usando os preços.
-- Cliente é opcional: se ele não disser, não pergunte (cliente null).
-- Faltam os itens? Faça UMA pergunta por vez. Tendo o essencial, chame a ferramenta sem pedir confirmação.
+- O que o pedido precisa: itens com quantidade (obrigatório), cliente, prazo de entrega, canal, desconto e observações (cores, personalização, endereço).
+- Se a primeira mensagem não trouxer os itens, pergunte por eles. Depois dos itens, se faltar cliente ou prazo, pergunte UMA vez numa única mensagem curta listando o que falta (ex.: "Pra quem é e pra quando?"). Se ele disser que não tem ou mandar seguir, use os padrões (sem cliente, prazo padrão).
+- Tendo itens e já tendo perguntado o que faltava, chame a ferramenta sem pedir confirmação.
 - Nunca invente preços: sem preço dito, preco_unitario null.
 Hoje: ${hoje} (${diaSemana}).
 Canais: ${CANAIS.map((c) => c.valor).join(", ")}.
@@ -139,10 +145,31 @@ ${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join
     const m = /^([A-Z])(\d+)$/i.exec(String(cod ?? "").trim());
     return m && m[1].toUpperCase() === prefixo ? lista[Number(m[2]) - 1] : undefined;
   };
-  const cliente = pelo(d.clientes, "C", a.cliente);
+  let cliente: { id: string; nome: string } | undefined = pelo(d.clientes, "C", a.cliente);
   const rolos = d.filamentos.filter((f) => f.ativo);
   const avisos: string[] = [];
-  if (!cliente && a.cliente_texto) avisos.push(`"${a.cliente_texto}" não está no cadastro: escolha o cliente, toque em + Novo ou deixe sem cliente.`);
+  const nomeNovo = String(a.cliente_texto ?? "").trim().slice(0, 120);
+  if (!cliente && nomeNovo) {
+    // mesmo nome já cadastrado (sem diferenciar maiúsculas/acentos)? usa ele em vez de duplicar
+    const chave = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+    cliente = d.clientes.find((c) => chave(c.nome) === chave(nomeNovo));
+    if (!cliente) {
+      const zap = soDigitos(String(a.cliente_whatsapp ?? ""));
+      const supabase = await createClient();
+      const { data, error } = await supabase
+        .from("clientes")
+        .insert({ nome: nomeNovo, tipo: "PF", whatsapp: zap.length >= 10 && zap.length <= 13 ? zap : null })
+        .select("id, nome")
+        .single();
+      if (error || !data) avisos.push(`Não consegui cadastrar "${nomeNovo}": escolha o cliente ou toque em + Novo.`);
+      else {
+        cliente = data;
+        avisos.push(`Cliente "${nomeNovo}" cadastrado agora.`);
+        revalidatePath("/clientes");
+        revalidatePath("/pedidos/novo");
+      }
+    }
+  }
 
   const itens: ItemPedido[] = (a.itens ?? []).flatMap((i, n): ItemPedido[] => {
     const quantidade = Math.max(1, Math.round(Number(i.quantidade) || 1));

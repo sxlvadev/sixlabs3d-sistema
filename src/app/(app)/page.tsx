@@ -62,7 +62,7 @@ async function Painel() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-linha bg-linha gap-px md:grid-cols-4">
-        <Numero titulo={`Faturamento de ${MESES[Number(hoje.slice(5, 7)) - 1]}`} valor={reais(faturamento)} detalhe={`${doMes.length} entregue(s)`} destaque />
+        <Numero titulo={`Faturamento de ${MESES[Number(hoje.slice(5, 7)) - 1]}`} valor={reais(faturamento)} detalhe={`${doMes.length} entregue(s)`} destaque href="/relatorio" />
         <Numero titulo="Lucro do mês" valor={reais(lucro)} detalhe={faturamento > 0 ? `${Math.round((lucro / faturamento) * 100)}% do faturado` : "—"} />
         <Numero titulo="Em andamento" valor={reais(emAndamento)} detalhe={`${abertos.length} pedido(s) aprovados`} />
         <Numero titulo="Orçamentos abertos" valor={String(orcamentos)} detalhe="aguardando resposta" href="/pedidos" />

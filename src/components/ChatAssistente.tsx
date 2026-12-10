@@ -9,7 +9,14 @@ import { conversarAssistente, type Mensagem } from "@/app/(app)/pedidos/assisten
 export const CHAVE_RASCUNHO = "sixlabs-rascunho-pedido";
 export const EVENTO_RASCUNHO = "sixlabs:rascunho-pedido";
 
-const BOAS_VINDAS = "Me diga o pedido do jeito que vier: cliente, o que ele quer, quantidade, prazo, canal. Pode colar a mensagem do WhatsApp.";
+const BOAS_VINDAS = `Vamos montar o pedido. Me mande:
+• Itens e quantidades (ex.: 20 chaveiros)
+• Cliente (nome e WhatsApp, se for novo eu cadastro)
+• Prazo de entrega
+• Canal (WhatsApp, Instagram...)
+• Desconto e observações (cores, personalização), se tiver
+
+Pode mandar tudo de uma vez ou colar a mensagem do WhatsApp.`;
 
 /** Janelinha de chat no canto inferior direito; fica no layout, então a conversa sobrevive à navegação. */
 export function ChatAssistente() {
@@ -50,6 +57,7 @@ export function ChatAssistente() {
         setMensagens([...nova, { papel: "assistente", texto: "Pedido montado e aberto no formulário. Confira e salve." }]);
         setAberto(false); // libera a tela para conferir o formulário
         router.push("/pedidos/novo");
+        router.refresh(); // traz o cliente que o assistente acabou de cadastrar
       } else if (r.texto) {
         setMensagens([...nova, { papel: "assistente", texto: r.texto }]);
       }
