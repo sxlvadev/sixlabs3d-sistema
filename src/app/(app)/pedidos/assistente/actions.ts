@@ -5,7 +5,7 @@ import { calcularCusto, precoKgPara } from "@/lib/custos";
 import { soDigitos } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { dadosFormPedido } from "../dados";
-import { CANAIS, hojeISO, type ItemPedido, type Pedido } from "../tipos";
+import { CANAIS, hojeISO, roloPadrao, type ItemPedido, type Pedido } from "../tipos";
 
 // Qualquer serviço compatível com a API da OpenAI (padrão: Google Gemini).
 // Trocar de serviço = trocar as variáveis IA_URL, IA_MODELO e GEMINI_API_KEY/IA_API_KEY. Chave só no servidor.
@@ -211,6 +211,7 @@ ${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join
     if (vars.length > 1) {
       const partes = Math.max(...vars.map((v) => v.ids.length));
       if (partes > 1) avisos.push(`"${item.descricao}": preencha o peso de cada cor.`);
+      if (vars.some((v) => !v.ids[0])) avisos.push(`"${item.descricao}": escolha o rolo da cor principal de cada variação.`);
       return {
         ...item,
         quantidade: vars.reduce((s, v) => s + v.quantidade, 0),
@@ -235,7 +236,9 @@ ${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join
       if (precoDito == null) avisos.push(`"${descricao}" é avulso e está sem preço: preencha o R$/un.`);
       return [comCores({ chave: `a${n}`, produto_id: null, descricao, quantidade, preco_unitario: precoDito ?? 0, peso_g: 0, tempo_min: 0, tempo_acabamento_min: 0, filamento_id: null, cores: [], purga_g: 0, variacoes: [], custo_unitario: 0 }, i)];
     }
-    const filamento_id = prod.filamento_id ?? rolos.find((f) => f.material.toLowerCase() === prod.material.toLowerCase())?.id ?? null;
+    const filamento_id = roloPadrao(prod, rolos);
+    const semRolo = !filamento_id && !(i.cores?.length || i.variacoes?.length);
+    if (semRolo && prod.peso_medio_g > 0) avisos.push(`"${prod.nome}": escolha o rolo (cor), senão o filamento não sai do estoque.`);
     const { precoKg } = precoKgPara(prod.material, filamento_id, d.filamentos);
     const custo = calcularCusto(
       { peso_g: prod.peso_medio_g, tempo_min: prod.tempo_medio_min, tempo_acabamento_min: prod.tempo_acabamento_min, preco_kg: precoKg },

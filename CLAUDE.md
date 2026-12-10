@@ -36,11 +36,12 @@ CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pag
 - CRUD padrão: lista (client, filtro local) + `novo/` + `[id]/` com o mesmo Form; telefone/CNPJ guardados só com dígitos (`lib/format.ts`).
 - Custo: usar sempre `calcularCusto`/`precoKgPara`/`precoEfetivo` de `lib/custos.ts` (preço/kg = rolo escolhido ou média dos rolos ativos do material). Preço estimado arredonda para cima em R$ 0,50. Leitura de config/filamentos em `lib/dados.ts`.
 - Fotos: upload direto do navegador para o bucket público `produtos` (reduz para 1200px WebP antes), via `lib/supabase/client.ts`.
-- Pedidos: salvar sempre via RPC `salvar_pedido(p_pedido jsonb, p_itens jsonb)` (transação; reescreve os itens). Totais/atraso/datas em `pedidos/tipos.ts` (`totaisPedido`, `estaAtrasado`, `hojeISO` no fuso America/Fortaleza).
+- Pedidos: salvar sempre via RPC `salvar_pedido_completo(p_pedido jsonb, p_itens jsonb)` (uma transação: `salvar_pedido`, que reescreve os itens, + `mudar_status_pedido`). Variação de cor sem rolo não salva. Totais/atraso/datas em `pedidos/tipos.ts` (`totaisPedido`, `estaAtrasado`, `hojeISO` no fuso America/Fortaleza).
 - Status de pedido muda só via RPC `mudar_status_pedido(p_pedido, p_status)` (Kanban e formulário); ela chama `baixar_filamento_pedido`, que desconta uma vez (flag). Editar itens depois da baixa não desconta de novo.
 - PDF do orçamento: route handler `pedidos/[id]/orcamento/route.ts` + `@react-pdf/renderer` (`Documento.tsx`, fonte Montserrat em `assets/fontes/`, logo PNG, inclui observações do pedido).
 - Dashboard (tela inicial `(app)/page.tsx`): faturamento/lucro do mês = pedidos entregues no mês (`entregue_em`, fuso Fortaleza).
 - Migrações SQL em `supabase/migrations/`, rodadas no SQL Editor do painel.
+- RLS: as políticas usam `eh_dono()` (usuário da tabela `dono`, migração 0012), não só "logado". Tabela nova = política `using (public.eh_dono())`.
 - No Windows PowerShell 5.1, não reescrever arquivos com `Get-Content`/`Set-Content` (estraga UTF-8).
 
 ## Ambiente

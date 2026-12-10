@@ -7,7 +7,7 @@ import type { FilamentoResumo } from "@/lib/dados";
 import { reais } from "@/lib/format";
 import { CampoTempo } from "@/components/CampoTempo";
 import { salvarPedido } from "./actions";
-import { CANAIS, STATUS, gramasPorRolo, totaisPedido, type CorExtra, type ItemPedido, type Pedido, type Variacao } from "./tipos";
+import { CANAIS, STATUS, gramasPorRolo, roloPadrao, totaisPedido, type CorExtra, type ItemPedido, type Pedido, type Variacao } from "./tipos";
 
 export type ProdutoParaPedido = {
   id: string;
@@ -76,8 +76,7 @@ export function FormPedido({
   function adicionarProduto(id: string) {
     const p = produtos.find((x) => x.id === id);
     if (!p) return;
-    const filamento_id =
-      p.filamento_id ?? rolos.find((f) => f.material.toLowerCase() === p.material.toLowerCase())?.id ?? null;
+    const filamento_id = roloPadrao(p, rolos);
     const base = { peso_g: p.peso_medio_g, tempo_min: p.tempo_medio_min, tempo_acabamento_min: p.tempo_acabamento_min, filamento_id };
     setItens((xs) => [
       ...xs,

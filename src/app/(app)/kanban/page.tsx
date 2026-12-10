@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { descreverCores, diaDe, hojeISO, somarDias, totaisPedido } from "../pedidos/tipos";
+import { descreverCores, diaDe, gramasPorRolo, hojeISO, somarDias, totaisPedido } from "../pedidos/tipos";
 import { Quadro, type CardPedido } from "./Quadro";
 
 type LinhaKanban = {
@@ -73,6 +73,7 @@ async function Carregar() {
         })
         .join(", "),
       baixa: p.baixa_estoque_feita,
+      usaFilamento: gramasPorRolo(itens).size > 0,
     };
   });
 

@@ -63,6 +63,20 @@ export type Pedido = {
   baixa_estoque_feita: boolean;
 };
 
+/**
+ * Rolo padrão de um produto no pedido: o do catálogo; senão, o único rolo ativo do material.
+ * Com mais de um rolo do material não dá para saber a cor: fica sem rolo para o dono escolher
+ * (antes pegava o primeiro em ordem alfabética e a baixa saía do rolo errado).
+ */
+export function roloPadrao(
+  produto: { filamento_id: string | null; material: string },
+  rolosAtivos: { id: string; material: string }[],
+) {
+  if (produto.filamento_id) return produto.filamento_id;
+  const mesmos = rolosAtivos.filter((f) => f.material.toLowerCase() === produto.material.toLowerCase());
+  return mesmos.length === 1 ? mesmos[0].id : null;
+}
+
 /** Data de hoje em São Luís (YYYY-MM-DD) */
 export const hojeISO = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza" }).format(new Date());

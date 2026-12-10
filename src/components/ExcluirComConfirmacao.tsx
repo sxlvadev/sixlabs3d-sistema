@@ -13,9 +13,16 @@ export function ExcluirComConfirmacao({
   id: string;
   rotulo: string;
   pergunta: string;
-  acao: (f: FormData) => Promise<void>;
+  acao: (f: FormData) => Promise<{ erro?: string } | void>;
 }) {
   const [confirmando, setConfirmando] = useState(false);
+  const [erro, setErro] = useState("");
+
+  async function excluir(f: FormData) {
+    setErro("");
+    const r = await acao(f); // se der certo, a action redireciona
+    if (r?.erro) setErro(r.erro);
+  }
 
   if (!confirmando)
     return (
@@ -25,10 +32,11 @@ export function ExcluirComConfirmacao({
     );
 
   return (
-    <form action={acao} className="rounded-lg border border-red-200 bg-red-50 p-4">
+    <form action={excluir} className="rounded-lg border border-red-200 bg-red-50 p-4">
       <input type="hidden" name="id" value={id} />
       <p className="text-sm font-semibold text-red-800">{pergunta}</p>
       <p className="mt-0.5 text-xs text-red-700/80">Isso não pode ser desfeito.</p>
+      {erro && <p role="alert" className="mt-2 text-sm font-medium text-red-700">{erro}</p>}
       <div className="mt-3 flex gap-2">
         <BotaoConfirmar />
         <button type="button" onClick={() => setConfirmando(false)} className="rounded-lg border border-zinc-300 bg-superficie px-4 py-2 text-sm font-medium">
