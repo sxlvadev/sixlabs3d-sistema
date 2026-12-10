@@ -37,6 +37,14 @@ export function ChatAssistente() {
     if (aberto) campo.current?.focus();
   }, [aberto]);
 
+  // caixa cresce com o texto (até ~8 linhas, depois rola)
+  useEffect(() => {
+    const el = campo.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight + 2, 192)}px`;
+  }, [texto, aberto]);
+
   function enviar() {
     const t = texto.trim();
     if (!t || pensando) return;
@@ -139,7 +147,7 @@ export function ChatAssistente() {
           }}
           rows={2}
           placeholder="Ex.: 20 chaveiros pra Loja X, entrega sexta"
-          className="min-h-10 flex-1 resize-none rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-roxo"
+          className="max-h-48 min-h-10 flex-1 resize-none overflow-y-auto rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-roxo"
         />
         <button
           disabled={pensando || !texto.trim()}
