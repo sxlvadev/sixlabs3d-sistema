@@ -19,7 +19,7 @@ export type DadosOrcamento = {
   prazoDias: number;
   entrega: string | null;
   cliente: { nome: string; whatsapp: string | null; documento: string | null } | null;
-  itens: { descricao: string; quantidade: number; preco: number }[];
+  itens: { descricao: string; cores?: string; quantidade: number; preco: number }[];
   subtotal: number;
   desconto: number;
   total: number;
@@ -98,7 +98,10 @@ export function DocumentoOrcamento({ d }: { d: DadosOrcamento }) {
           </View>
           {d.itens.map((i, n) => (
             <View key={n} style={s.linha} wrap={false}>
-              <Text style={s.cDesc}>{i.descricao}</Text>
+              <View style={s.cDesc}>
+                <Text>{i.descricao}</Text>
+                {i.cores ? <Text style={{ fontSize: 8, color: "#777777", marginTop: 1 }}>Cor: {i.cores}</Text> : null}
+              </View>
               <Text style={s.cQtd}>{i.quantidade}</Text>
               <Text style={s.cUn}>{brl(i.preco)}</Text>
               <Text style={s.cTot}>{brl(i.preco * i.quantidade)}</Text>

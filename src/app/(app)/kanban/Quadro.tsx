@@ -207,7 +207,7 @@ function ConteudoCard({ card, hoje, flutuando, children }: { card: CardPedido; h
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{card.cliente}</span>
         <Icone i={infoCanal(card.canal).icone} className="size-3.5 text-cinza/50" />
       </div>
-      <p className="mt-0.5 line-clamp-2 text-xs text-cinza/70">{card.resumo}</p>
+      <p className="mt-0.5 line-clamp-3 text-xs text-cinza/70">{card.resumo}</p>
       {card.status === "orcamento" && <p className="mt-0.5 text-[11px] text-cinza/50">Criado {haDias(diasEntre(card.criado, hoje))}</p>}
       <div className="mt-1 flex items-center justify-between text-xs">
         <span className={`flex items-center gap-1 ${atrasado ? "font-bold text-red-600" : "text-cinza/60"}`}>

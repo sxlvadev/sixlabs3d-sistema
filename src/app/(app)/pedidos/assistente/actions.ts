@@ -24,7 +24,14 @@ type Argumentos = {
   data_entrega: string | null;
   desconto: number;
   observacoes: string;
-  itens: { produto: string | null; descricao: string; quantidade: number; preco_unitario: number | null }[];
+  itens: {
+    produto: string | null;
+    descricao: string;
+    quantidade: number;
+    preco_unitario: number | null;
+    cores?: string[] | null;
+    variacoes?: { quantidade: number; cores: string[] }[] | null;
+  }[];
 };
 
 /** Pedido pronto para abrir no formulário */
@@ -56,6 +63,23 @@ const ferramenta = {
               descricao: { type: "string" },
               quantidade: { type: "integer", minimum: 1 },
               preco_unitario: { type: ["number", "null"], description: "só se o dono disse um preço; senão null (usa o do catálogo)" },
+              cores: {
+                type: ["array", "null"],
+                items: { type: "string" },
+                description: "códigos dos rolos (F1...) quando TODAS as peças têm as mesmas cores; a primeira é a cor principal. Ex.: corpo preto e detalhe dourado = [F preto, F dourado]",
+              },
+              variacoes: {
+                type: ["array", "null"],
+                description: "peças iguais em cores diferentes; a soma das quantidades = quantidade do item",
+                items: {
+                  type: "object",
+                  properties: {
+                    quantidade: { type: "integer", minimum: 1 },
+                    cores: { type: "array", items: { type: "string" }, description: "códigos dos rolos desta variação, na mesma ordem de partes" },
+                  },
+                  required: ["quantidade", "cores"],
+                },
+              },
             },
             required: ["produto", "descricao", "quantidade", "preco_unitario"],
           },
@@ -73,6 +97,7 @@ export async function conversarAssistente(mensagens: Mensagem[]): Promise<Respos
 
   const d = await dadosFormPedido();
   const hoje = hojeISO();
+  const rolosAtivos = d.filamentos.filter((f) => f.ativo);
   const diaSemana = new Date(hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long" });
 
   const sistema = `Você é o assistente de pedidos da SixLabs3D (impressão 3D em São Luís-MA). Fala com o dono, em português, de forma curta e direta.
@@ -88,10 +113,16 @@ Regras:
 - Se a primeira mensagem não trouxer os itens, pergunte por eles. Depois dos itens, se faltar cliente ou prazo, pergunte UMA vez numa única mensagem curta listando o que falta (ex.: "Pra quem é e pra quando?"). Se ele disser que não tem ou mandar seguir, use os padrões (sem cliente, prazo padrão).
 - Tendo itens e já tendo perguntado o que faltava, chame a ferramenta sem pedir confirmação.
 - Nunca invente preços: sem preço dito, preco_unitario null.
+- Cores: use SÓ os códigos de rolo (F1, F2...) da lista de filamentos, combinando pelo nome da cor (e marca, se ele disser). Se a cor não existe na lista, não invente: deixe de fora e coloque a cor nas observações.
+  • Todas as peças com as mesmas cores: "cores" (primeira = cor principal da peça), variacoes null.
+  • Peças iguais em cores diferentes (ex.: "3 guitarras, 1 amarela com branco e 2 pretas com dourado"): "variacoes" com a quantidade e as cores de cada uma, na mesma ordem de partes (ex.: [corpo, detalhe]); "cores" null. A quantidade do item é a soma.
+  • Sem cor dita: cores e variacoes null. NÃO pergunte o peso de cada cor: o dono preenche no formulário.
 Hoje: ${hoje} (${diaSemana}).
 Canais: ${CANAIS.map((c) => c.valor).join(", ")}.
 Clientes (código | nome):
 ${d.clientes.map((c, i) => `C${i + 1} | ${c.nome}`).join("\n") || "(nenhum)"}
+Filamentos (código | material cor · marca):
+${rolosAtivos.map((f, i) => `F${i + 1} | ${f.material} ${f.cor}${f.marca ? ` · ${f.marca}` : ""}`).join("\n") || "(nenhum)"}
 Produtos (código | nome | preço R$):
 ${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join("\n") || "(nenhum)"}`;
 
@@ -171,6 +202,29 @@ ${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join
     }
   }
 
+  // cores ditas pelo dono (códigos F1...) -> rolos; pesos das cores extras ficam para o formulário
+  const rolo = (cod: string) => pelo(rolosAtivos, "F", cod)?.id ?? null;
+  const comCores = (item: ItemPedido, i: Argumentos["itens"][number]): ItemPedido => {
+    const vars = (i.variacoes ?? [])
+      .map((v) => ({ quantidade: Math.max(0, Math.round(Number(v.quantidade) || 0)), ids: (v.cores ?? []).map(rolo) }))
+      .filter((v) => v.quantidade > 0 && v.ids.some(Boolean));
+    if (vars.length > 1) {
+      const partes = Math.max(...vars.map((v) => v.ids.length));
+      if (partes > 1) avisos.push(`"${item.descricao}": preencha o peso de cada cor.`);
+      return {
+        ...item,
+        quantidade: vars.reduce((s, v) => s + v.quantidade, 0),
+        filamento_id: vars[0].ids[0] ?? item.filamento_id,
+        cores: Array.from({ length: partes - 1 }, (_, k) => ({ filamento_id: vars[0].ids[k + 1] ?? null, peso_g: 0 })),
+        variacoes: vars.map((v) => ({ filamento_id: v.ids[0] ?? null, quantidade: v.quantidade, extras: Array.from({ length: partes - 1 }, (_, k) => v.ids[k + 1] ?? null) })),
+      };
+    }
+    const ids = (vars.length === 1 ? vars[0].ids : (i.cores ?? []).map(rolo)).filter(Boolean) as string[];
+    if (!ids.length) return item;
+    if (ids.length > 1) avisos.push(`"${item.descricao}": preencha o peso de cada cor.`);
+    return { ...item, filamento_id: ids[0], cores: ids.slice(1).map((id) => ({ filamento_id: id, peso_g: 0 })) };
+  };
+
   const itens: ItemPedido[] = (a.itens ?? []).flatMap((i, n): ItemPedido[] => {
     const quantidade = Math.max(1, Math.round(Number(i.quantidade) || 1));
     const precoDito = i.preco_unitario == null ? null : Math.max(0, Number(i.preco_unitario) || 0);
@@ -179,7 +233,7 @@ ${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join
       const descricao = String(i.descricao ?? "").trim();
       if (!descricao) return [];
       if (precoDito == null) avisos.push(`"${descricao}" é avulso e está sem preço: preencha o R$/un.`);
-      return [{ chave: `a${n}`, produto_id: null, descricao, quantidade, preco_unitario: precoDito ?? 0, peso_g: 0, tempo_min: 0, tempo_acabamento_min: 0, filamento_id: null, cores: [], purga_g: 0, variacoes: [], custo_unitario: 0 }];
+      return [comCores({ chave: `a${n}`, produto_id: null, descricao, quantidade, preco_unitario: precoDito ?? 0, peso_g: 0, tempo_min: 0, tempo_acabamento_min: 0, filamento_id: null, cores: [], purga_g: 0, variacoes: [], custo_unitario: 0 }, i)];
     }
     const filamento_id = prod.filamento_id ?? rolos.find((f) => f.material.toLowerCase() === prod.material.toLowerCase())?.id ?? null;
     const { precoKg } = precoKgPara(prod.material, filamento_id, d.filamentos);
@@ -187,7 +241,7 @@ ${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join
       { peso_g: prod.peso_medio_g, tempo_min: prod.tempo_medio_min, tempo_acabamento_min: prod.tempo_acabamento_min, preco_kg: precoKg },
       d.params,
     ).total;
-    return [{
+    return [comCores({
       chave: `p${n}`,
       produto_id: prod.id,
       descricao: prod.nome,
@@ -201,7 +255,7 @@ ${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join
       purga_g: 0,
       variacoes: [],
       custo_unitario: custo,
-    }];
+    }, i)];
   });
 
   const pedido: Pedido = {

@@ -12,7 +12,7 @@ type Linha = {
   desconto: number;
   entregue_em: string;
   created_at: string;
-  pedido_itens: { quantidade: number; preco_unitario: number; custo_unitario: number; peso_g: number; tempo_min: number; filamento_id: string | null; cores?: { filamento_id: string | null; peso_g: number }[] | null; purga_g?: number | null; variacoes?: { filamento_id: string | null; quantidade: number }[] | null }[];
+  pedido_itens: { quantidade: number; preco_unitario: number; custo_unitario: number; peso_g: number; tempo_min: number; filamento_id: string | null; cores?: { filamento_id: string | null; peso_g: number }[] | null; purga_g?: number | null; variacoes?: { filamento_id: string | null; quantidade: number; extras?: (string | null)[] }[] | null }[];
 };
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -65,7 +65,7 @@ async function Relatorio({ mes }: { mes: string }) {
       // peças em cores diferentes: preço médio da cor principal pelas quantidades
       const vars = (Array.isArray(i.variacoes) ? i.variacoes : []).filter((v) => Number(v.quantidade) > 0);
       const qVars = vars.reduce((s, v) => s + Number(v.quantidade), 0);
-      const precoPrincipal = qVars ? vars.reduce((s, v) => s + preco(v.filamento_id) * Number(v.quantidade), 0) / qVars : preco(i.filamento_id);
+
       const extras = (Array.isArray(i.cores) ? i.cores : []).map((c) => ({ id: c.filamento_id, g: Number(c.peso_g) || 0 }));
       const gExtras = extras.reduce((s, c) => s + c.g, 0);
       const peso = Number(i.peso_g) || 0;
@@ -73,7 +73,12 @@ async function Relatorio({ mes }: { mes: string }) {
       const gPrincipal = Math.max(peso - gExtras - purga, 0);
       const semPurga = gPrincipal + gExtras;
       // preço médio das cores (a purga se espalha entre elas) × peso total com purga
-      const precoMedioItem = semPurga > 0 ? (gPrincipal * precoPrincipal + extras.reduce((s, c) => s + c.g * preco(c.id), 0)) / semPurga : precoPrincipal;
+      // preço/kg médio de uma peça com os rolos dados (cor 1 + extras)
+      const precoPeca = (cor1: string | null, rolosExtras: (string | null)[]) =>
+        semPurga > 0 ? (gPrincipal * preco(cor1) + extras.reduce((s, c, k) => s + c.g * preco(rolosExtras[k] ?? c.id), 0)) / semPurga : preco(cor1);
+      const precoMedioItem = qVars
+        ? vars.reduce((s, v) => s + precoPeca(v.filamento_id, v.extras ?? []) * Number(v.quantidade), 0) / qVars
+        : precoPeca(i.filamento_id, []);
       gramas += peso * qtd;
       minutos += Number(i.tempo_min) * qtd;
       filamentoR$ += ((peso * precoMedioItem) / 1000) * qtd;

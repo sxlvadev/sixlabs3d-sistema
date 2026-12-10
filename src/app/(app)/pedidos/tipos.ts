@@ -25,7 +25,12 @@ export const infoCanal = (c: string) => CANAIS.find((x) => x.valor === c) ?? CAN
 export type CorExtra = { filamento_id: string | null; peso_g: number };
 
 /** Peças iguais em cores diferentes: quantas de cada cor */
-export type Variacao = { filamento_id: string | null; quantidade: number };
+export type Variacao = {
+  filamento_id: string | null; // rolo da cor 1
+  quantidade: number;
+  /** rolo de cada cor extra desta variação (mesma ordem de ItemPedido.cores) */
+  extras?: (string | null)[];
+};
 
 export type ItemPedido = {
   chave: string; // só para a lista na tela
@@ -91,3 +96,60 @@ export const totaisPedido = (itens: Pick<ItemPedido, "quantidade" | "preco_unita
   const total = Math.max(0, subtotal - desconto);
   return { subtotal, custo, total, lucro: total - custo };
 };
+
+/** Campos de um item que dizem quais rolos ele usa (vale para itens do banco ou do formulário) */
+export type ItemCores = {
+  quantidade: number;
+  peso_g: number;
+  filamento_id: string | null;
+  cores?: CorExtra[] | null;
+  variacoes?: Variacao[] | null;
+  purga_g?: number | null;
+};
+
+/** Gramas por rolo que os itens consomem (mesma conta da baixa de estoque no banco) */
+export function gramasPorRolo(itens: ItemCores[]) {
+  const total = new Map<string, number>();
+  const somar = (id: string | null | undefined, g: number) => {
+    if (id && g > 0) total.set(id, (total.get(id) ?? 0) + g);
+  };
+  for (const i of itens) {
+    const peso = Number(i.peso_g) || 0;
+    const purga = Number(i.purga_g) || 0;
+    const cores = Array.isArray(i.cores) ? i.cores : [];
+    const vars = (Array.isArray(i.variacoes) ? i.variacoes : []).filter((v) => v.quantidade > 0);
+    const gExtras = cores.reduce((s, c) => s + (Number(c.peso_g) || 0), 0);
+    const f = peso - purga > 0 ? peso / (peso - purga) : 1;
+    const principal = peso - purga > 0 ? Math.max(peso - gExtras - purga, 0) * f : peso;
+    if (!vars.length) {
+      somar(i.filamento_id, principal * i.quantidade);
+      cores.forEach((c) => somar(c.filamento_id, Number(c.peso_g) * f * i.quantidade));
+    } else {
+      for (const v of vars) {
+        somar(v.filamento_id, principal * v.quantidade);
+        cores.forEach((c, k) => somar(v.extras?.[k] ?? c.filamento_id, Number(c.peso_g) * f * v.quantidade));
+      }
+    }
+  }
+  return total;
+}
+
+/** Cores do item em texto: "Preto", "Amarelo/Branco" ou "1× Amarelo/Branco · 2× Preto/Dourado" */
+export function descreverCores(i: ItemCores, nome: (id: string) => string | undefined) {
+  const cores = Array.isArray(i.cores) ? i.cores : [];
+  const vars = (Array.isArray(i.variacoes) ? i.variacoes : []).filter((v) => v.quantidade > 0);
+  const junta = (ids: (string | null | undefined)[]) =>
+    ids
+      .map((id) => (id ? nome(id) : undefined))
+      .filter(Boolean)
+      .join("/");
+  if (vars.length)
+    return vars
+      .map((v) => {
+        const c = junta([v.filamento_id, ...cores.map((c, k) => v.extras?.[k] ?? c.filamento_id)]);
+        return c ? `${v.quantidade}× ${c}` : "";
+      })
+      .filter(Boolean)
+      .join(" · ");
+  return junta([i.filamento_id, ...cores.map((c) => c.filamento_id)]);
+}

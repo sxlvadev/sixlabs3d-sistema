@@ -7,7 +7,7 @@ import type { FilamentoResumo } from "@/lib/dados";
 import { reais } from "@/lib/format";
 import { CampoTempo } from "@/components/CampoTempo";
 import { salvarPedido } from "./actions";
-import { CANAIS, STATUS, totaisPedido, type CorExtra, type ItemPedido, type Pedido, type Variacao } from "./tipos";
+import { CANAIS, STATUS, gramasPorRolo, totaisPedido, type CorExtra, type ItemPedido, type Pedido, type Variacao } from "./tipos";
 
 export type ProdutoParaPedido = {
   id: string;
@@ -66,7 +66,10 @@ export function FormPedido({
     const vs = i.variacoes.filter((v) => v.quantidade > 0);
     const q = vs.reduce((s, v) => s + v.quantidade, 0);
     if (!q) return custoDe(i, mat(i.filamento_id)).total;
-    const soma = vs.reduce((s, v) => s + custoDe({ ...i, filamento_id: v.filamento_id }, mat(v.filamento_id)).total * v.quantidade, 0);
+    const soma = vs.reduce((s, v) => {
+      const comCores = { ...i, filamento_id: v.filamento_id, cores: i.cores.map((c, k) => ({ ...c, filamento_id: v.extras?.[k] ?? c.filamento_id })) };
+      return s + custoDe(comCores, mat(v.filamento_id)).total * v.quantidade;
+    }, 0);
     return Math.round((soma / q) * 100) / 100;
   };
 
@@ -102,6 +105,14 @@ export function FormPedido({
   }
 
   const t = totaisPedido(itens, n(desconto));
+
+  // filamento que o pedido vai gastar x o que tem no rolo (só antes da baixa: depois já saiu do estoque)
+  const faltas = pedido?.baixa_estoque_feita
+    ? []
+    : [...gramasPorRolo(itens)].flatMap(([id, g]) => {
+        const rolo = filamentos.find((f) => f.id === id);
+        return rolo && g > rolo.gramas_restantes ? [{ rolo, precisa: g, falta: g - rolo.gramas_restantes }] : [];
+      });
 
   return (
     <form action={acao} className="space-y-4">
@@ -306,6 +317,20 @@ export function FormPedido({
         </label>
       </section>
 
+      {faltas.length > 0 && (
+        <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="font-semibold">Filamento insuficiente</p>
+          <ul className="mt-1 space-y-0.5">
+            {faltas.map(({ rolo, precisa, falta }) => (
+              <li key={rolo.id}>
+                {rolo.material} {rolo.cor}
+                {rolo.marca ? ` · ${rolo.marca}` : ""}: precisa {Math.ceil(precisa)} g, tem {Math.floor(rolo.gramas_restantes)} g — <b>faltam {Math.ceil(falta)} g</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {estado.erro && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{estado.erro}</p>}
 
       <div className="sticky bottom-20 flex gap-2 md:bottom-4">
@@ -401,9 +426,11 @@ function OpcoesRolos({ rolos }: { rolos: FilamentoResumo[] }) {
 }
 
 /**
- * Filamentos da peça: cada cor com o seu peso (o Total do Bambu Studio, já com purga); a soma vai para peso_g.
+ * Filamentos da peça. Cada cor tem o seu peso por peça (o Total do Bambu Studio); a soma vai para peso_g.
+ * Guardado como: filamento_id = cor 1, cores = cores 2..n (peso + rolo), peso_g = soma.
+ * Com "peças em outra cor", cada variação tem quantidade e o rolo de CADA cor
+ * (variacoes[].filamento_id = cor 1, variacoes[].extras[k] = cor k+2); os pesos valem para todas.
  * purga_g ficou no banco só por compatibilidade (sempre 0 em itens novos).
- * Guardado como: filamento_id = cor principal, cores = extras, purga_g, peso_g = soma de tudo.
  */
 function Cores({
   item,
@@ -415,98 +442,139 @@ function Cores({
   onMudar: (m: Partial<Pick<ItemPedido, "filamento_id" | "cores" | "purga_g" | "peso_g" | "variacoes" | "quantidade">>) => void;
 }) {
   const cores = item.cores;
+  const vars = item.variacoes;
   const gExtras = cores.reduce((s, c) => s + (c.peso_g || 0), 0);
   const gPrincipal = Math.max(item.peso_g - gExtras - item.purga_g, 0);
-  const total = (principal: number, extras: CorExtra[], purga: number) => principal + extras.reduce((s, c) => s + (c.peso_g || 0), 0) + purga;
-  const mudarCor = (k: number, m: Partial<CorExtra>) => {
-    const novas = cores.map((c, j) => (j === k ? { ...c, ...m } : c));
-    onMudar({ cores: novas, peso_g: total(gPrincipal, novas, item.purga_g) });
-  };
+  const total = (principal: number, extras: CorExtra[]) => principal + extras.reduce((s, c) => s + (c.peso_g || 0), 0) + item.purga_g;
   const fmt = (g: number) => `${Math.round(g * 10) / 10} g`;
 
+  // cores da peça
+  const mudarCor = (k: number, m: Partial<CorExtra>) => {
+    const novas = cores.map((c, j) => (j === k ? { ...c, ...m } : c));
+    onMudar({ cores: novas, peso_g: total(gPrincipal, novas) });
+  };
+  const addCor = () =>
+    onMudar({
+      cores: [...cores, { filamento_id: null, peso_g: 0 }],
+      ...(vars.length ? { variacoes: vars.map((v) => ({ ...v, extras: [...extrasDe(v), null] })) } : {}),
+    });
+  const tirarCor = (k: number) => {
+    const novas = cores.filter((_, j) => j !== k);
+    onMudar({
+      cores: novas,
+      peso_g: total(gPrincipal, novas),
+      ...(vars.length ? { variacoes: vars.map((v) => ({ ...v, extras: extrasDe(v).filter((_, j) => j !== k) })) } : {}),
+    });
+  };
+
   // peças iguais em cores diferentes
-  const vars = item.variacoes;
+  const extrasDe = (v: Variacao) => cores.map((c, k) => v.extras?.[k] ?? null);
   const mudarVar = (k: number, m: Partial<Variacao>) => onMudar({ variacoes: vars.map((v, j) => (j === k ? { ...v, ...m } : v)) });
   const addVar = () =>
     onMudar({
-      variacoes: vars.length
-        ? [...vars, { filamento_id: null, quantidade: 1 }]
-        : [{ filamento_id: item.filamento_id, quantidade: item.quantidade }, { filamento_id: null, quantidade: 1 }],
+      variacoes: [
+        ...(vars.length ? vars : [{ filamento_id: item.filamento_id, quantidade: item.quantidade, extras: cores.map((c) => c.filamento_id) }]),
+        { filamento_id: null, quantidade: 1, extras: cores.map(() => null) },
+      ],
     });
   const tirarVar = (k: number) => {
     const novas = vars.filter((_, j) => j !== k);
-    // sobrou uma cor só: volta a ser um item normal
-    if (novas.length === 1) onMudar({ variacoes: [], filamento_id: novas[0].filamento_id, quantidade: Math.max(1, novas[0].quantidade) });
-    else onMudar({ variacoes: novas });
+    if (novas.length !== 1) return onMudar({ variacoes: novas });
+    // sobrou uma variação só: volta a ser um item normal com as cores dela
+    const v = novas[0];
+    onMudar({
+      variacoes: [],
+      filamento_id: v.filamento_id,
+      quantidade: Math.max(1, v.quantidade),
+      cores: cores.map((c, j) => ({ ...c, filamento_id: v.extras?.[j] ?? c.filamento_id })),
+    });
   };
+
+  const rotuloCor = (k: number) => (cores.length ? `Cor ${k + 1}` : "Filamento");
+  const select = (valor: string | null, aoMudar: (id: string | null) => void, rotulo: string, vazio = "Escolha o rolo...") => (
+    <select value={valor ?? ""} onChange={(e) => aoMudar(e.target.value || null)} className={`${pequeno} min-w-0 flex-1`} aria-label={rotulo}>
+      <option value="">{vazio}</option>
+      <OpcoesRolos rolos={rolos} />
+    </select>
+  );
 
   return (
     <div className="mt-2 space-y-2 rounded-md bg-zinc-50 p-2">
-      {vars.length ? (
+      {vars.length === 0 ? (
         <>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-cinza/55">Cor das peças</p>
-          {vars.map((v, k) => (
-            <div key={k} className="flex items-center gap-2">
-              <select value={v.filamento_id ?? ""} onChange={(e) => mudarVar(k, { filamento_id: e.target.value || null })} className={`${pequeno} min-w-0 flex-1`} aria-label={`Cor das peças ${k + 1}`}>
-                <option value="">Escolha o rolo...</option>
-                <OpcoesRolos rolos={rolos} />
-              </select>
-              <label className="flex shrink-0 items-center gap-1 text-xs text-cinza/60">
-                <input
-                  type="number"
-                  min="1"
-                  inputMode="numeric"
-                  value={v.quantidade || ""}
-                  onChange={(e) => mudarVar(k, { quantidade: Math.max(0, Math.round(n(e.target.value))) })}
-                  className={`${curto} w-16 text-center`}
-                  aria-label={`Quantidade na cor ${k + 1}`}
-                />
-                un
-              </label>
-              <button type="button" onClick={() => tirarVar(k)} className="grid size-9 shrink-0 place-items-center text-sm text-red-500" aria-label={`Remover cor ${k + 1}`}>
-                ✕
-              </button>
-            </div>
-          ))}
           <Linha
-            rotulo={cores.length ? "Peso da cor principal" : "Peso por peça"}
+            rolo={item.filamento_id}
+            rotulo={rotuloCor(0)}
             gramas={gPrincipal}
-            onGramas={(g) => onMudar({ peso_g: total(g, cores, item.purga_g) })}
+            rolos={rolos}
+            vazio="Sem filamento (não dá baixa)"
+            onRolo={(id) => onMudar({ filamento_id: id })}
+            onGramas={(g) => onMudar({ peso_g: total(g, cores) })}
           />
+          {cores.map((c, k) => (
+            <Linha
+              key={k}
+              rolo={c.filamento_id}
+              rotulo={`Cor ${k + 2}`}
+              gramas={c.peso_g}
+              rolos={rolos}
+              vazio="Escolha o rolo..."
+              onRolo={(id) => mudarCor(k, { filamento_id: id })}
+              onGramas={(g) => mudarCor(k, { peso_g: g })}
+              onRemover={() => tirarCor(k)}
+            />
+          ))}
         </>
       ) : (
-        <Linha
-          rolo={item.filamento_id}
-          rotulo={cores.length ? "Cor 1" : "Filamento"}
-          gramas={gPrincipal}
-          rolos={rolos}
-          vazio="Sem filamento (não dá baixa)"
-          onRolo={(id) => onMudar({ filamento_id: id })}
-          onGramas={(g) => onMudar({ peso_g: total(g, cores, item.purga_g) })}
-        />
+        <>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-cinza/55">Peso de cada cor (por peça)</p>
+          <Linha rotulo={rotuloCor(0)} gramas={gPrincipal} onGramas={(g) => onMudar({ peso_g: total(g, cores) })} />
+          {cores.map((c, k) => (
+            <Linha key={k} rotulo={`Cor ${k + 2}`} gramas={c.peso_g} onGramas={(g) => mudarCor(k, { peso_g: g })} onRemover={() => tirarCor(k)} />
+          ))}
+
+          <p className="pt-1 text-[11px] font-semibold uppercase tracking-wide text-cinza/55">Peças</p>
+          {vars.map((v, k) => (
+            <div key={k} className="space-y-1.5 rounded-md border border-linha bg-superficie p-2">
+              <div className="flex items-center gap-2">
+                <span className="flex-1 text-xs font-semibold">Variação {k + 1}</span>
+                <label className="flex items-center gap-1 text-xs text-cinza/60">
+                  <input
+                    type="number"
+                    min="1"
+                    inputMode="numeric"
+                    value={v.quantidade || ""}
+                    onChange={(e) => mudarVar(k, { quantidade: Math.max(0, Math.round(n(e.target.value))) })}
+                    className={`${curto} w-16 text-center`}
+                    aria-label={`Quantidade da variação ${k + 1}`}
+                  />
+                  un
+                </label>
+                <button type="button" onClick={() => tirarVar(k)} className="grid size-9 shrink-0 place-items-center text-sm text-red-500" aria-label={`Remover variação ${k + 1}`}>
+                  ✕
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                {cores.length > 0 && <span className="w-12 shrink-0 text-[11px] text-cinza/60">Cor 1</span>}
+                {select(v.filamento_id, (id) => mudarVar(k, { filamento_id: id }), `Variação ${k + 1}, ${rotuloCor(0)}`)}
+              </div>
+              {cores.map((_, j) => (
+                <div key={j} className="flex items-center gap-2">
+                  <span className="w-12 shrink-0 text-[11px] text-cinza/60">Cor {j + 2}</span>
+                  {select(extrasDe(v)[j], (id) => mudarVar(k, { extras: extrasDe(v).map((x, i) => (i === j ? id : x)) }), `Variação ${k + 1}, cor ${j + 2}`)}
+                </div>
+              ))}
+            </div>
+          ))}
+        </>
       )}
-      {cores.map((c, k) => (
-        <Linha
-          key={k}
-          rolo={c.filamento_id}
-          rotulo={`Cor ${k + 2}`}
-          gramas={c.peso_g}
-          rolos={rolos}
-          vazio="Escolha o rolo..."
-          onRolo={(id) => mudarCor(k, { filamento_id: id })}
-          onGramas={(g) => mudarCor(k, { peso_g: g })}
-          onRemover={() => {
-            const novas = cores.filter((_, j) => j !== k);
-            onMudar({ cores: novas, peso_g: total(gPrincipal, novas, item.purga_g) });
-          }}
-        />
-      ))}
+
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="flex flex-wrap gap-x-4 gap-y-1">
           <button type="button" onClick={addVar} className="font-semibold text-roxo">
             + Peças em outra cor
           </button>
-          <button type="button" onClick={() => onMudar({ cores: [...cores, { filamento_id: null, peso_g: 0 }] })} className="font-semibold text-roxo">
+          <button type="button" onClick={addCor} className="font-semibold text-roxo">
             + Cor na mesma peça
           </button>
         </span>
