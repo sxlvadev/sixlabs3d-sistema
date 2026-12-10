@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CampoTempo } from "@/components/CampoTempo";
 import { useActionState, useState } from "react";
 import { calcularCusto, lucro, precoEfetivo, precoKgPara, type ParamsCusto } from "@/lib/custos";
 import type { FilamentoResumo } from "@/lib/dados";
@@ -33,14 +34,13 @@ export function FormProduto({
   const [material, setMaterial] = useState(produto?.material ?? "PLA");
   const [filamentoId, setFilamentoId] = useState(produto?.filamento_id ?? "");
   const [peso, setPeso] = useState(String(produto?.peso_medio_g ?? ""));
-  const [horas, setHoras] = useState(String(Math.floor((produto?.tempo_medio_min ?? 0) / 60) || ""));
-  const [minutos, setMinutos] = useState(String((produto?.tempo_medio_min ?? 0) % 60 || ""));
-  const [acab, setAcab] = useState(String(produto?.tempo_acabamento_min || ""));
+  const [tempo, setTempo] = useState(produto?.tempo_medio_min ?? 0);
+  const [acab, setAcab] = useState(produto?.tempo_acabamento_min ?? 0);
   const [manual, setManual] = useState(produto?.preco_manual != null ? String(produto.preco_manual) : "");
 
   const { precoKg, origem } = precoKgPara(material, filamentoId || null, filamentos);
   const c = calcularCusto(
-    { peso_g: n(peso), tempo_min: n(horas) * 60 + n(minutos), tempo_acabamento_min: n(acab), preco_kg: precoKg },
+    { peso_g: n(peso), tempo_min: tempo, tempo_acabamento_min: acab, preco_kg: precoKg },
     params,
   );
   const preco = precoEfetivo(manual.trim() ? n(manual) : null, c.precoEstimado);
@@ -129,14 +129,11 @@ export function FormProduto({
           </label>
           <div className="text-sm font-medium">
             Tempo de impressão
-            <div className="mt-1 flex gap-1">
-              <input name="tempo_h" type="number" min="0" inputMode="numeric" placeholder="h" value={horas} onChange={(e) => setHoras(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-2 py-2.5 outline-none focus:border-roxo" aria-label="Horas" />
-              <input name="tempo_m" type="number" min="0" max="59" inputMode="numeric" placeholder="min" value={minutos} onChange={(e) => setMinutos(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-2 py-2.5 outline-none focus:border-roxo" aria-label="Minutos" />
-            </div>
+            <CampoTempo name="tempo_m" rotulo="Tempo de impressão" minutos={tempo} onMinutos={setTempo} className={campo} />
           </div>
           <label className="col-span-2 block text-sm font-medium md:col-span-1">
-            Acabamento (min)
-            <input name="tempo_acabamento_min" type="number" min="0" inputMode="numeric" value={acab} onChange={(e) => setAcab(e.target.value)} className={campo} />
+            Acabamento
+            <CampoTempo name="tempo_acabamento_min" rotulo="Tempo de acabamento" placeholder="ex.: 15min" minutos={acab} onMinutos={setAcab} className={campo} />
           </label>
         </div>
       </section>

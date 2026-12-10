@@ -5,8 +5,9 @@ import { useActionState, useState } from "react";
 import { calcularCusto, formatarTempo, precoKgItem, type ParamsCusto } from "@/lib/custos";
 import type { FilamentoResumo } from "@/lib/dados";
 import { reais } from "@/lib/format";
+import { CampoTempo } from "@/components/CampoTempo";
 import { salvarPedido } from "./actions";
-import { CANAIS, STATUS, totaisPedido, type CorExtra, type ItemPedido, type Pedido } from "./tipos";
+import { CANAIS, STATUS, totaisPedido, type CorExtra, type ItemPedido, type Pedido, type Variacao } from "./tipos";
 
 export type ProdutoParaPedido = {
   id: string;
@@ -22,6 +23,9 @@ export type ProdutoParaPedido = {
 const campo =
   "mt-1 w-full rounded-lg border border-zinc-300 bg-superficie px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
 const pequeno = "w-full rounded-lg border border-zinc-300 bg-superficie px-2 py-2 text-sm outline-none focus:border-roxo";
+
+/** campo pequeno sem largura total (para gramas/quantidade ao lado do rolo) */
+const curto = pequeno.replace("w-full ", "");
 
 const novaChave = () => Math.random().toString(36).slice(2);
 const n = (s: string) => {
@@ -47,7 +51,7 @@ export function FormPedido({
   entregaPadrao: string;
 }) {
   const [estado, acao, salvando] = useActionState(salvarPedido, {});
-  const [itens, setItens] = useState<ItemPedido[]>((itensIniciais ?? []).map((i) => ({ ...i, cores: i.cores ?? [], purga_g: i.purga_g ?? 0 })));
+  const [itens, setItens] = useState<ItemPedido[]>((itensIniciais ?? []).map((i) => ({ ...i, cores: i.cores ?? [], purga_g: i.purga_g ?? 0, variacoes: i.variacoes ?? [] })));
   const [desconto, setDesconto] = useState(String(pedido?.desconto || ""));
   const [abrirAvulso, setAbrirAvulso] = useState(false);
   const rolos = filamentos.filter((f) => f.ativo);
@@ -55,6 +59,15 @@ export function FormPedido({
   const custoDe = (i: Pick<ItemPedido, "peso_g" | "tempo_min" | "tempo_acabamento_min" | "filamento_id"> & { cores?: CorExtra[]; purga_g?: number }, material = "PLA") => {
     const precoKg = precoKgItem(material, i.filamento_id, i.cores ?? [], i.peso_g, filamentos, i.purga_g ?? 0);
     return calcularCusto({ peso_g: i.peso_g, tempo_min: i.tempo_min, tempo_acabamento_min: i.tempo_acabamento_min, preco_kg: precoKg }, params);
+  };
+  /** custo por peça; com peças em cores diferentes, a média pelas quantidades */
+  const custoItem = (i: ItemPedido) => {
+    const mat = (id: string | null) => filamentos.find((f) => f.id === id)?.material;
+    const vs = i.variacoes.filter((v) => v.quantidade > 0);
+    const q = vs.reduce((s, v) => s + v.quantidade, 0);
+    if (!q) return custoDe(i, mat(i.filamento_id)).total;
+    const soma = vs.reduce((s, v) => s + custoDe({ ...i, filamento_id: v.filamento_id }, mat(v.filamento_id)).total * v.quantidade, 0);
+    return Math.round((soma / q) * 100) / 100;
   };
 
   function adicionarProduto(id: string) {
@@ -65,7 +78,7 @@ export function FormPedido({
     const base = { peso_g: p.peso_medio_g, tempo_min: p.tempo_medio_min, tempo_acabamento_min: p.tempo_acabamento_min, filamento_id };
     setItens((xs) => [
       ...xs,
-      { chave: novaChave(), produto_id: p.id, descricao: p.nome, quantidade: 1, preco_unitario: p.preco, ...base, cores: [], purga_g: 0, custo_unitario: custoDe(base, p.material).total },
+      { chave: novaChave(), produto_id: p.id, descricao: p.nome, quantidade: 1, preco_unitario: p.preco, ...base, cores: [], purga_g: 0, variacoes: [], custo_unitario: custoDe(base, p.material).total },
     ]);
   }
 
@@ -74,10 +87,14 @@ export function FormPedido({
       xs.map((i) => {
         if (i.chave !== chave) return i;
         const novo = { ...i, ...mudanca };
+        // peças em cores diferentes: a quantidade é a soma, e a "principal" é a primeira cor
+        if (novo.variacoes.length) {
+          novo.quantidade = Math.max(1, novo.variacoes.reduce((s, v) => s + v.quantidade, 0));
+          novo.filamento_id = novo.variacoes[0].filamento_id;
+        }
         // recalcula custo se mudou algo que afeta o custo
-        if ("filamento_id" in mudanca || "cores" in mudanca || "purga_g" in mudanca || "peso_g" in mudanca || "tempo_min" in mudanca || "tempo_acabamento_min" in mudanca) {
-          const mat = filamentos.find((f) => f.id === novo.filamento_id)?.material;
-          novo.custo_unitario = custoDe(novo, mat).total;
+        if (["filamento_id", "cores", "purga_g", "variacoes", "peso_g", "tempo_min", "tempo_acabamento_min"].some((k) => k in mudanca)) {
+          novo.custo_unitario = custoItem(novo);
         }
         return novo;
       }),
@@ -165,6 +182,9 @@ export function FormPedido({
               </div>
 
               <div className="mt-2 grid grid-cols-[auto_1fr] items-center gap-2">
+                {i.variacoes.length ? (
+                  <span className="px-1 text-sm font-semibold tabular-nums">{i.quantidade} peças</span>
+                ) : (
                 <div className="flex items-center rounded-lg border border-zinc-300">
                   <button type="button" onClick={() => atualizar(i.chave, { quantidade: Math.max(1, i.quantidade - 1) })} className="px-3 py-1.5 text-lg">
                     −
@@ -182,6 +202,7 @@ export function FormPedido({
                     +
                   </button>
                 </div>
+                )}
                 <label className="flex items-center gap-1 text-xs text-cinza/60">
                   R$/un
                   <input
@@ -201,12 +222,12 @@ export function FormPedido({
               {!i.produto_id && (
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <label className="text-xs text-cinza/60">
-                    Impressão (min)
-                    <input type="number" min="0" inputMode="numeric" value={i.tempo_min || ""} onChange={(e) => atualizar(i.chave, { tempo_min: Math.round(n(e.target.value)) })} className={pequeno} />
+                    Impressão
+                    <CampoTempo rotulo="Tempo de impressão" minutos={i.tempo_min} onMinutos={(m) => atualizar(i.chave, { tempo_min: m })} className={pequeno} />
                   </label>
                   <label className="text-xs text-cinza/60">
-                    Acabam. (min)
-                    <input type="number" min="0" inputMode="numeric" value={i.tempo_acabamento_min || ""} onChange={(e) => atualizar(i.chave, { tempo_acabamento_min: Math.round(n(e.target.value)) })} className={pequeno} />
+                    Acabamento
+                    <CampoTempo rotulo="Tempo de acabamento" placeholder="ex.: 15min" minutos={i.tempo_acabamento_min} onMinutos={(m) => atualizar(i.chave, { tempo_acabamento_min: m })} className={pequeno} />
                   </label>
                 </div>
               )}
@@ -248,7 +269,7 @@ export function FormPedido({
             rolos={rolos}
             custoDe={custoDe}
             onAdicionar={(item) => {
-              setItens((xs) => [...xs, { ...item, cores: [], purga_g: 0, chave: novaChave() }]);
+              setItens((xs) => [...xs, { ...item, cores: [], purga_g: 0, variacoes: [], chave: novaChave() }]);
               setAbrirAvulso(false);
             }}
             onCancelar={() => setAbrirAvulso(false)}
@@ -307,17 +328,17 @@ function ItemAvulso({
 }: {
   rolos: FilamentoResumo[];
   custoDe: (i: Pick<ItemPedido, "peso_g" | "tempo_min" | "tempo_acabamento_min" | "filamento_id">, material?: string) => ReturnType<typeof calcularCusto>;
-  onAdicionar: (i: Omit<ItemPedido, "chave" | "cores" | "purga_g">) => void;
+  onAdicionar: (i: Omit<ItemPedido, "chave" | "cores" | "purga_g" | "variacoes">) => void;
   onCancelar: () => void;
 }) {
   const [descricao, setDescricao] = useState("");
   const [peso, setPeso] = useState("");
-  const [tempo, setTempo] = useState("");
-  const [acab, setAcab] = useState("");
+  const [tempo, setTempo] = useState(0);
+  const [acab, setAcab] = useState(0);
   const [filamentoId, setFilamentoId] = useState(rolos[0]?.id ?? "");
   const [preco, setPreco] = useState("");
 
-  const base = { peso_g: n(peso), tempo_min: Math.round(n(tempo)), tempo_acabamento_min: Math.round(n(acab)), filamento_id: filamentoId || null };
+  const base = { peso_g: n(peso), tempo_min: tempo, tempo_acabamento_min: acab, filamento_id: filamentoId || null };
   const c = custoDe(base, rolos.find((f) => f.id === filamentoId)?.material);
 
   return (
@@ -326,8 +347,8 @@ function ItemAvulso({
       <input value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Descrição *" className={pequeno} />
       <div className="grid grid-cols-3 gap-2">
         <input type="number" min="0" inputMode="decimal" value={peso} onChange={(e) => setPeso(e.target.value)} placeholder="Peso (g)" className={pequeno} />
-        <input type="number" min="0" inputMode="numeric" value={tempo} onChange={(e) => setTempo(e.target.value)} placeholder="Impressão (min)" className={pequeno} />
-        <input type="number" min="0" inputMode="numeric" value={acab} onChange={(e) => setAcab(e.target.value)} placeholder="Acabam. (min)" className={pequeno} />
+        <CampoTempo rotulo="Tempo de impressão" placeholder="Impressão (1,21)" minutos={tempo} onMinutos={setTempo} className={pequeno} />
+        <CampoTempo rotulo="Tempo de acabamento" placeholder="Acabam. (15min)" minutos={acab} onMinutos={setAcab} className={pequeno} />
       </div>
       <select value={filamentoId} onChange={(e) => setFilamentoId(e.target.value)} className={pequeno} aria-label="Filamento">
         <option value="">Sem filamento</option>
@@ -391,7 +412,7 @@ function Cores({
 }: {
   item: ItemPedido;
   rolos: FilamentoResumo[];
-  onMudar: (m: Partial<Pick<ItemPedido, "filamento_id" | "cores" | "purga_g" | "peso_g">>) => void;
+  onMudar: (m: Partial<Pick<ItemPedido, "filamento_id" | "cores" | "purga_g" | "peso_g" | "variacoes" | "quantidade">>) => void;
 }) {
   const cores = item.cores;
   const gExtras = cores.reduce((s, c) => s + (c.peso_g || 0), 0);
@@ -403,17 +424,67 @@ function Cores({
   };
   const fmt = (g: number) => `${Math.round(g * 10) / 10} g`;
 
+  // peças iguais em cores diferentes
+  const vars = item.variacoes;
+  const mudarVar = (k: number, m: Partial<Variacao>) => onMudar({ variacoes: vars.map((v, j) => (j === k ? { ...v, ...m } : v)) });
+  const addVar = () =>
+    onMudar({
+      variacoes: vars.length
+        ? [...vars, { filamento_id: null, quantidade: 1 }]
+        : [{ filamento_id: item.filamento_id, quantidade: item.quantidade }, { filamento_id: null, quantidade: 1 }],
+    });
+  const tirarVar = (k: number) => {
+    const novas = vars.filter((_, j) => j !== k);
+    // sobrou uma cor só: volta a ser um item normal
+    if (novas.length === 1) onMudar({ variacoes: [], filamento_id: novas[0].filamento_id, quantidade: Math.max(1, novas[0].quantidade) });
+    else onMudar({ variacoes: novas });
+  };
+
   return (
     <div className="mt-2 space-y-2 rounded-md bg-zinc-50 p-2">
-      <Linha
-        rolo={item.filamento_id}
-        rotulo={cores.length ? "Cor 1" : "Filamento"}
-        gramas={gPrincipal}
-        rolos={rolos}
-        vazio="Sem filamento (não dá baixa)"
-        onRolo={(id) => onMudar({ filamento_id: id })}
-        onGramas={(g) => onMudar({ peso_g: total(g, cores, item.purga_g) })}
-      />
+      {vars.length ? (
+        <>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-cinza/55">Cor das peças</p>
+          {vars.map((v, k) => (
+            <div key={k} className="flex items-center gap-2">
+              <select value={v.filamento_id ?? ""} onChange={(e) => mudarVar(k, { filamento_id: e.target.value || null })} className={`${pequeno} min-w-0 flex-1`} aria-label={`Cor das peças ${k + 1}`}>
+                <option value="">Escolha o rolo...</option>
+                <OpcoesRolos rolos={rolos} />
+              </select>
+              <label className="flex shrink-0 items-center gap-1 text-xs text-cinza/60">
+                <input
+                  type="number"
+                  min="1"
+                  inputMode="numeric"
+                  value={v.quantidade || ""}
+                  onChange={(e) => mudarVar(k, { quantidade: Math.max(0, Math.round(n(e.target.value))) })}
+                  className={`${curto} w-16 text-center`}
+                  aria-label={`Quantidade na cor ${k + 1}`}
+                />
+                un
+              </label>
+              <button type="button" onClick={() => tirarVar(k)} className="grid size-9 shrink-0 place-items-center text-sm text-red-500" aria-label={`Remover cor ${k + 1}`}>
+                ✕
+              </button>
+            </div>
+          ))}
+          <Linha
+            rotulo={cores.length ? "Peso da cor principal" : "Peso por peça"}
+            gramas={gPrincipal}
+            onGramas={(g) => onMudar({ peso_g: total(g, cores, item.purga_g) })}
+          />
+        </>
+      ) : (
+        <Linha
+          rolo={item.filamento_id}
+          rotulo={cores.length ? "Cor 1" : "Filamento"}
+          gramas={gPrincipal}
+          rolos={rolos}
+          vazio="Sem filamento (não dá baixa)"
+          onRolo={(id) => onMudar({ filamento_id: id })}
+          onGramas={(g) => onMudar({ peso_g: total(g, cores, item.purga_g) })}
+        />
+      )}
       {cores.map((c, k) => (
         <Linha
           key={k}
@@ -431,9 +502,14 @@ function Cores({
         />
       ))}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <button type="button" onClick={() => onMudar({ cores: [...cores, { filamento_id: null, peso_g: 0 }] })} className="font-semibold text-roxo">
-          + Outra cor
-        </button>
+        <span className="flex flex-wrap gap-x-4 gap-y-1">
+          <button type="button" onClick={addVar} className="font-semibold text-roxo">
+            + Peças em outra cor
+          </button>
+          <button type="button" onClick={() => onMudar({ cores: [...cores, { filamento_id: null, peso_g: 0 }] })} className="font-semibold text-roxo">
+            + Cor na mesma peça
+          </button>
+        </span>
         {cores.length > 0 && <span className="text-cinza/50">Use o Total de cada filamento do Bambu Studio</span>}
       </div>
       <p className="flex justify-between border-t border-linha pt-1.5 text-xs">
@@ -445,7 +521,7 @@ function Cores({
 }
 
 function Linha({
-  rolo,
+  rolo = null,
   rotulo,
   gramas,
   rolos,
@@ -454,21 +530,25 @@ function Linha({
   onGramas,
   onRemover,
 }: {
-  rolo: string | null;
+  rolo?: string | null;
   rotulo: string;
   gramas: number;
-  rolos: FilamentoResumo[];
-  vazio: string;
-  onRolo: (id: string | null) => void;
+  rolos?: FilamentoResumo[];
+  vazio?: string;
+  onRolo?: (id: string | null) => void;
   onGramas: (g: number) => void;
   onRemover?: () => void;
 }) {
   return (
     <div className="flex items-center gap-2">
-      <select value={rolo ?? ""} onChange={(e) => onRolo(e.target.value || null)} className={`${pequeno} min-w-0 flex-1`} aria-label={rotulo}>
-        <option value="">{vazio}</option>
-        <OpcoesRolos rolos={rolos} />
-      </select>
+      {rolos && onRolo ? (
+        <select value={rolo ?? ""} onChange={(e) => onRolo(e.target.value || null)} className={`${pequeno} min-w-0 flex-1`} aria-label={rotulo}>
+          <option value="">{vazio}</option>
+          <OpcoesRolos rolos={rolos} />
+        </select>
+      ) : (
+        <span className="min-w-0 flex-1 text-xs text-cinza/70">{rotulo}</span>
+      )}
       <label className="flex shrink-0 items-center gap-1 text-xs text-cinza/60">
         <input
           type="number"
@@ -476,7 +556,7 @@ function Linha({
           inputMode="decimal"
           value={gramas ? Math.round(gramas * 10) / 10 : ""}
           onChange={(e) => onGramas(Math.max(0, n(e.target.value)))}
-          className={`${pequeno} w-20`}
+          className={`${curto} w-20`}
           aria-label={`Gramas por peça (${rotulo})`}
         />
         g

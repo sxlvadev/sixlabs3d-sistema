@@ -50,6 +50,7 @@ export async function salvarPedido(
       filamento_id: i.filamento_id,
       cores: (i.cores ?? []).filter((c) => c.filamento_id && c.peso_g > 0),
       purga_g: Math.max(0, Number(i.purga_g) || 0),
+      variacoes: (i.variacoes ?? []).filter((v) => v.filamento_id && v.quantidade > 0),
       custo_unitario: i.custo_unitario,
     })),
   });

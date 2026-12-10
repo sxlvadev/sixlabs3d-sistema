@@ -30,6 +30,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
     filamento_id: i.filamento_id,
     cores: Array.isArray(i.cores) ? i.cores : [],
     purga_g: Number(i.purga_g) || 0,
+    variacoes: Array.isArray(i.variacoes) ? i.variacoes : [],
     custo_unitario: Number(i.custo_unitario),
   }));
 

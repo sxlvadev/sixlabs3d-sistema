@@ -179,7 +179,7 @@ ${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join
       const descricao = String(i.descricao ?? "").trim();
       if (!descricao) return [];
       if (precoDito == null) avisos.push(`"${descricao}" é avulso e está sem preço: preencha o R$/un.`);
-      return [{ chave: `a${n}`, produto_id: null, descricao, quantidade, preco_unitario: precoDito ?? 0, peso_g: 0, tempo_min: 0, tempo_acabamento_min: 0, filamento_id: null, cores: [], purga_g: 0, custo_unitario: 0 }];
+      return [{ chave: `a${n}`, produto_id: null, descricao, quantidade, preco_unitario: precoDito ?? 0, peso_g: 0, tempo_min: 0, tempo_acabamento_min: 0, filamento_id: null, cores: [], purga_g: 0, variacoes: [], custo_unitario: 0 }];
     }
     const filamento_id = prod.filamento_id ?? rolos.find((f) => f.material.toLowerCase() === prod.material.toLowerCase())?.id ?? null;
     const { precoKg } = precoKgPara(prod.material, filamento_id, d.filamentos);
@@ -199,6 +199,7 @@ ${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join
       filamento_id,
       cores: [],
       purga_g: 0,
+      variacoes: [],
       custo_unitario: custo,
     }];
   });
