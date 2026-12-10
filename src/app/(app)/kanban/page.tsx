@@ -36,7 +36,8 @@ async function Carregar() {
     };
   });
 
-  return <Quadro iniciais={cards} hoje={hoje} />;
+  // a chave muda quando entra/sai pedido (ex.: excluído), para o quadro não ficar com a lista antiga
+  return <Quadro key={cards.map((c) => c.id).join(",")} iniciais={cards} hoje={hoje} />;
 }
 
 export default function KanbanPage() {
@@ -47,7 +48,7 @@ export default function KanbanPage() {
           <h1 className="text-xl font-bold">Kanban</h1>
           <p className="text-xs text-cinza/60">Arraste os cards (no celular, segure um instante) ou use as setas</p>
         </div>
-        <Link href="/pedidos/novo" className="rounded-lg bg-roxo px-4 py-2 text-sm font-semibold text-white hover:bg-roxo-escuro">
+        <Link href="/pedidos/novo" className="shrink-0 rounded-lg bg-roxo px-4 py-2 whitespace-nowrap text-sm font-semibold text-white hover:bg-roxo-escuro">
           + Pedido
         </Link>
       </div>

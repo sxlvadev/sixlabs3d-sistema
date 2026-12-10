@@ -81,6 +81,23 @@ export function Quadro({ iniciais, hoje }: { iniciais: CardPedido[]; hoje: strin
         </button>
       )}
 
+      {/* celular: atalhos para pular direto para uma coluna */}
+      <nav aria-label="Ir para coluna" className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 md:hidden">
+        {STATUS.map((s) => {
+          const qtd = cards.filter((c) => c.status === s.valor).length;
+          return (
+            <button
+              key={s.valor}
+              type="button"
+              onClick={() => document.getElementById(`coluna-${s.valor}`)?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" })}
+              className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${qtd ? s.cor : "bg-zinc-100 text-cinza/50"}`}
+            >
+              {s.rotulo} {qtd}
+            </button>
+          );
+        })}
+      </nav>
+
       <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 md:mx-0 md:px-0">
         {STATUS.map((s, idx) => {
           const daColuna = cards.filter((c) => c.status === s.valor);
@@ -111,7 +128,8 @@ function Coluna({ id, titulo, cor, qtd, children }: { id: string; titulo: string
   return (
     <section
       ref={setNodeRef}
-      className={`flex w-[78vw] max-w-72 shrink-0 snap-start flex-col rounded-lg p-2 transition-colors md:w-64 ${
+      id={`coluna-${id}`}
+      className={`flex w-[78vw] max-w-72 shrink-0 snap-start flex-col rounded-lg p-2 transition-colors md:w-60 xl:w-auto xl:max-w-none xl:min-w-0 xl:flex-1 xl:shrink ${
         isOver ? "bg-roxo-claro outline-2 outline-roxo" : "bg-zinc-200/60"
       }`}
     >

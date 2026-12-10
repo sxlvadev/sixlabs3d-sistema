@@ -6,7 +6,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-dvh flex-1 bg-cinza-claro">
       <MenuLateral />
-      <div className="flex flex-1 flex-col">
+      {/* min-w-0: conteúdo largo (Kanban) rola dentro dele em vez de esticar a página */}
+      <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex items-center justify-center border-b border-zinc-200 bg-superficie py-3 md:hidden">
           <Logo width={130} height={45} />
         </header>
