@@ -28,8 +28,10 @@ export async function salvarPedido(
   if (!STATUS.some((s) => s.valor === status) || !CANAIS.some((c) => c.valor === canal))
     return { erro: "Status ou canal inválido." };
 
-  const supabase = await createClient();
-  const { data: id, error } = await supabase.rpc("salvar_pedido", {
+  if (itens.some((i) => (i.variacoes ?? []).some((v) => v.quantidade > 0 && !v.filamento_id)))
+    return { erro: "Escolha o rolo de cada variação de cor (senão o filamento delas não sai do estoque)." };
+
+  const args = {
     p_pedido: {
       id: String(form.get("id") ?? ""),
       cliente_id: String(form.get("cliente_id") ?? ""),
@@ -50,14 +52,20 @@ export async function salvarPedido(
       filamento_id: i.filamento_id,
       cores: (i.cores ?? []).filter((c) => c.filamento_id && c.peso_g > 0),
       purga_g: Math.max(0, Number(i.purga_g) || 0),
-      variacoes: (i.variacoes ?? []).filter((v) => v.filamento_id && v.quantidade > 0),
+      variacoes: (i.variacoes ?? []).filter((v) => v.quantidade > 0),
       custo_unitario: i.custo_unitario,
     })),
-  });
-  if (error || !id) return { erro: "Não foi possível salvar o pedido." };
+  };
 
-  // aplica as regras de status (data de entrega real e baixa de filamento se já está pronto)
-  await supabase.rpc("mudar_status_pedido", { p_pedido: id, p_status: status });
+  const supabase = await createClient();
+  // salva e aplica o status (data de entrega real e baixa de filamento) numa transação só
+  let { data: id, error } = await supabase.rpc("salvar_pedido_completo", args);
+  if (error?.code === "PGRST202") {
+    // migração 0012 ainda não rodada: duas chamadas, como antes, mas checando as duas
+    ({ data: id, error } = await supabase.rpc("salvar_pedido", args));
+    if (!error && id) ({ error } = await supabase.rpc("mudar_status_pedido", { p_pedido: id, p_status: status }));
+  }
+  if (error || !id) return { erro: "Não foi possível salvar o pedido." };
 
   revalidatePath("/pedidos");
   revalidatePath("/kanban");
@@ -66,13 +74,14 @@ export async function salvarPedido(
   redirect("/pedidos");
 }
 
-export async function excluirPedido(form: FormData) {
+export async function excluirPedido(form: FormData): Promise<{ erro?: string }> {
   const id = String(form.get("id") ?? "");
   const supabase = await createClient();
   // devolve ao estoque o filamento que o pedido já tinha baixado e apaga
-  const { error } = await supabase.rpc("excluir_pedido", { p_pedido: id });
+  let { error } = await supabase.rpc("excluir_pedido", { p_pedido: id });
   // migração 0010 ainda não rodada: apaga como antes
-  if (error?.code === "PGRST202") await supabase.from("pedidos").delete().eq("id", id);
+  if (error?.code === "PGRST202") ({ error } = await supabase.from("pedidos").delete().eq("id", id));
+  if (error) return { erro: "Não foi possível excluir o pedido. Tente de novo." };
   revalidatePath("/pedidos");
   revalidatePath("/kanban");
   revalidatePath("/filamentos");

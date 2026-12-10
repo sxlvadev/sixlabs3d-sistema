@@ -219,7 +219,7 @@ async function Conteudo({ searchParams }: { searchParams: Promise<{ mes?: string
   const pedido = (await searchParams).mes ?? "";
   await io(); // "hoje" muda a cada requisição
   const hoje = hojeISO().slice(0, 7);
-  const mes = /^\d{4}-\d{2}$/.test(pedido) && pedido <= hoje ? pedido : hoje;
+  const mes = /^\d{4}-(0[1-9]|1[0-2])$/.test(pedido) && pedido <= hoje ? pedido : hoje;
   const botao = "grid size-10 place-items-center rounded-md border border-linha bg-superficie text-cinza/70 hover:bg-zinc-50";
   return (
     <>

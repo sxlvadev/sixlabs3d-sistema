@@ -30,6 +30,8 @@ export type CardPedido = {
   total: number;
   resumo: string;
   baixa: boolean;
+  /** algum item usa filamento de um rolo (senão a baixa não desconta nada) */
+  usaFilamento: boolean;
 };
 
 export function Quadro({ iniciais, hoje }: { iniciais: CardPedido[]; hoje: string }) {
@@ -50,7 +52,11 @@ export function Quadro({ iniciais, hoje }: { iniciais: CardPedido[]; hoje: strin
     const antes = cards;
     setCards((cs) => cs.map((c) => (c.id === id ? { ...c, status } : c)));
     if ((status === "pronto" || status === "entregue") && !card.baixa) {
-      setAviso(`Pedido #${card.numero}: filamento descontado do estoque.`);
+      setAviso(
+        card.usaFilamento
+          ? `Pedido #${card.numero}: filamento descontado do estoque.`
+          : `Pedido #${card.numero}: nenhum item tem rolo, então nada saiu do estoque.`,
+      );
       setCards((cs) => cs.map((c) => (c.id === id ? { ...c, status, baixa: true } : c)));
     }
     iniciar(async () => {
