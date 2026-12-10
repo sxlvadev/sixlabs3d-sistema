@@ -62,7 +62,8 @@ export async function salvarPedido(
   revalidatePath("/pedidos");
   revalidatePath("/kanban");
   revalidatePath("/filamentos");
-  redirect(`/pedidos/${id}`);
+  revalidatePath("/");
+  redirect("/pedidos");
 }
 
 export async function excluirPedido(form: FormData) {
