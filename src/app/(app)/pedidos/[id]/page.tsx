@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { FormPedido } from "../FormPedido";
 import { excluirPedido } from "../actions";
 import { dadosFormPedido } from "../dados";
-import { estaAtrasado, hojeISO, type ItemPedido, type Pedido } from "../tipos";
+import { diaDe, diasEntre, estaAtrasado, haDias, hojeISO, type ItemPedido, type Pedido } from "../tipos";
 import { BotaoExcluir } from "./BotaoExcluir";
 
 async function Carregar({ params }: { params: Promise<{ id: string }> }) {
@@ -31,11 +31,21 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
     custo_unitario: Number(i.custo_unitario),
   }));
 
+  const criado = new Date(p.created_at);
+  const hoje = hojeISO();
+  const criadoTexto = `Criado em ${criado.toLocaleDateString("pt-BR", { timeZone: "America/Fortaleza" })} às ${criado.toLocaleTimeString("pt-BR", { timeZone: "America/Fortaleza", hour: "2-digit", minute: "2-digit" })}`;
+  const duracao = p.entregue_em
+    ? ` · entregue ${diasEntre(diaDe(p.created_at), diaDe(p.entregue_em))} dia(s) depois`
+    : ` (${haDias(diasEntre(diaDe(p.created_at), hoje))})`;
+
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <h1 className="text-xl font-bold">Pedido #{p.numero}</h1>
-        {estaAtrasado(p, hojeISO()) && (
+        <div>
+          <h1 className="text-xl font-bold">Pedido #{p.numero}</h1>
+          <p className="text-xs text-cinza/55">{criadoTexto}{duracao}</p>
+        </div>
+        {estaAtrasado(p, hoje) && (
           <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">ATRASADO</span>
         )}
         <a

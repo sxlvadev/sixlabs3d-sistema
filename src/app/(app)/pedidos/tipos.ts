@@ -59,6 +59,16 @@ export const somarDias = (iso: string, dias: number) => {
 export const formatarData = (iso: string | null) =>
   iso ? new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "—";
 
+/** timestamp -> YYYY-MM-DD no fuso de São Luís */
+export const diaDe = (ts: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza" }).format(new Date(ts));
+
+/** dias corridos entre duas datas YYYY-MM-DD */
+export const diasEntre = (de: string, ate: string) =>
+  Math.round((Date.parse(ate + "T12:00:00Z") - Date.parse(de + "T12:00:00Z")) / 86400000);
+
+/** "hoje", "ontem", "há 5 dias" */
+export const haDias = (n: number) => (n <= 0 ? "hoje" : n === 1 ? "ontem" : `há ${n} dias`);
+
 /** Atrasado = tem data, já passou e ainda não foi entregue */
 export const estaAtrasado = (p: { data_entrega: string | null; status: string }, hoje: string) =>
   !!p.data_entrega && p.data_entrega < hoje && p.status !== "entregue";

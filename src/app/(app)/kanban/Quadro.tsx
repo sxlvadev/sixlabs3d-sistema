@@ -16,7 +16,7 @@ import {
 import { ArrowLeft, ArrowRight, CalendarDays, Check, X } from "lucide-react";
 import { Icone } from "@/components/Icone";
 import { reais } from "@/lib/format";
-import { STATUS, estaAtrasado, formatarData, infoCanal } from "../pedidos/tipos";
+import { STATUS, diasEntre, estaAtrasado, formatarData, haDias, infoCanal } from "../pedidos/tipos";
 import { moverPedido } from "./actions";
 
 export type CardPedido = {
@@ -26,6 +26,7 @@ export type CardPedido = {
   status: string;
   canal: string;
   data_entrega: string | null;
+  criado: string;
   total: number;
   resumo: string;
   baixa: boolean;
@@ -189,6 +190,7 @@ function ConteudoCard({ card, hoje, flutuando, children }: { card: CardPedido; h
         <Icone i={infoCanal(card.canal).icone} className="size-3.5 text-cinza/50" />
       </div>
       <p className="mt-0.5 line-clamp-2 text-xs text-cinza/70">{card.resumo}</p>
+      {card.status === "orcamento" && <p className="mt-0.5 text-[11px] text-cinza/50">Criado {haDias(diasEntre(card.criado, hoje))}</p>}
       <div className="mt-1 flex items-center justify-between text-xs">
         <span className={`flex items-center gap-1 ${atrasado ? "font-bold text-red-600" : "text-cinza/60"}`}>
           <CalendarDays className="size-3.5" aria-hidden /> {formatarData(card.data_entrega)}

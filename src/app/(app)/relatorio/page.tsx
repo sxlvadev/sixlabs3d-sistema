@@ -5,12 +5,13 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { reais } from "@/lib/format";
 import { formatarTempo } from "@/lib/custos";
-import { CANAIS, hojeISO, totaisPedido } from "../pedidos/tipos";
+import { CANAIS, diaDe, diasEntre, hojeISO, totaisPedido } from "../pedidos/tipos";
 
 type Linha = {
   canal: string;
   desconto: number;
   entregue_em: string;
+  created_at: string;
   pedido_itens: { quantidade: number; preco_unitario: number; custo_unitario: number; peso_g: number; tempo_min: number; filamento_id: string | null }[];
 };
 
@@ -39,7 +40,7 @@ async function Relatorio({ mes }: { mes: string }) {
   const [{ data }, { data: rolos }] = await Promise.all([
     supabase
       .from("pedidos")
-      .select("canal, desconto, entregue_em, pedido_itens(quantidade, preco_unitario, custo_unitario, peso_g, tempo_min, filamento_id)")
+      .select("canal, desconto, entregue_em, created_at, pedido_itens(quantidade, preco_unitario, custo_unitario, peso_g, tempo_min, filamento_id)")
       .eq("status", "entregue")
       .gte("entregue_em", desde)
       .lt("entregue_em", ate),
@@ -64,7 +65,7 @@ async function Relatorio({ mes }: { mes: string }) {
       minutos += Number(i.tempo_min) * Number(i.quantidade);
       filamentoR$ += (g / 1000) * ((i.filamento_id && precoRolo.get(i.filamento_id)) || precoMedio);
     }
-    return { mes: mesDe(p.entregue_em), canal: p.canal, total: t.total, lucro: t.lucro, gramas, minutos, filamentoR$ };
+    return { mes: mesDe(p.entregue_em), dias: Math.max(0, diasEntre(diaDe(p.created_at), diaDe(p.entregue_em))), canal: p.canal, total: t.total, lucro: t.lucro, gramas, minutos, filamentoR$ };
   });
 
   const meses = Array.from({ length: 6 }, (_, i) => somarMeses(inicio, i));
@@ -85,6 +86,7 @@ async function Relatorio({ mes }: { mes: string }) {
   const gramas = atual.reduce((s, p) => s + p.gramas, 0);
   const minutos = atual.reduce((s, p) => s + p.minutos, 0);
   const filamentoR$ = atual.reduce((s, p) => s + p.filamentoR$, 0);
+  const prazoMedio = atual.length ? atual.reduce((s, p) => s + p.dias, 0) / atual.length : null;
   const maior = Math.max(...porMes.map((m) => m.total), 1);
 
   const canais = CANAIS.map((c) => {
@@ -132,8 +134,9 @@ async function Relatorio({ mes }: { mes: string }) {
             <Item rotulo="Horas de impressão" valor={formatarTempo(Math.round(minutos))} />
             <Item rotulo="Filamento gasto" valor={gramas >= 1000 ? `${(gramas / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} kg` : `${Math.round(gramas)} g`} />
             <Item rotulo="Custo do filamento" valor={reais(filamentoR$)} />
+            <Item rotulo="Tempo médio até a entrega" valor={prazoMedio == null ? "—" : `${prazoMedio.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} dia(s)`} />
           </dl>
-          <p className="border-t border-linha px-3 py-2 text-[11px] text-cinza/50">Pelos pesos e tempos dos itens dos pedidos entregues no mês.</p>
+          <p className="border-t border-linha px-3 py-2 text-[11px] text-cinza/50">Pelos pesos e tempos dos itens dos pedidos entregues no mês. Tempo até a entrega: da criação do pedido até marcar Entregue.</p>
         </Bloco>
 
         <Bloco titulo="Canais">

@@ -4,7 +4,7 @@ import { Icone } from "@/components/Icone";
 import Link from "next/link";
 import { useState } from "react";
 import { reais } from "@/lib/format";
-import { STATUS, estaAtrasado, formatarData, infoCanal, infoStatus } from "./tipos";
+import { STATUS, diasEntre, estaAtrasado, haDias, formatarData, infoCanal, infoStatus } from "./tipos";
 
 export type LinhaPedido = {
   id: string;
@@ -13,6 +13,7 @@ export type LinhaPedido = {
   status: string;
   canal: string;
   data_entrega: string | null;
+  criado: string;
   total: number;
   lucro: number;
   qtdItens: number;
@@ -71,6 +72,7 @@ export function ListaPedidos({ pedidos, hoje }: { pedidos: LinhaPedido[]; hoje: 
                       {formatarData(p.data_entrega)}
                       {atrasado && " · atrasado"}
                     </span>
+                    {p.status === "orcamento" && <span className="text-cinza/50">· criado {haDias(diasEntre(p.criado, hoje))}</span>}
                   </span>
                   <span className="text-right">
                     <b className="text-cinza">{reais(p.total)}</b>

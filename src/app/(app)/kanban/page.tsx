@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { hojeISO, somarDias, totaisPedido } from "../pedidos/tipos";
+import { diaDe, hojeISO, somarDias, totaisPedido } from "../pedidos/tipos";
 import { Quadro, type CardPedido } from "./Quadro";
 
 async function Carregar() {
@@ -10,7 +10,7 @@ async function Carregar() {
   // entregues só dos últimos 14 dias, para a coluna não crescer para sempre
   const { data, error } = await supabase
     .from("pedidos")
-    .select("id, numero, status, canal, data_entrega, desconto, baixa_estoque_feita, entregue_em, clientes(nome), pedido_itens(descricao, quantidade, preco_unitario, custo_unitario, ordem)")
+    .select("id, numero, status, canal, data_entrega, desconto, created_at, baixa_estoque_feita, entregue_em, clientes(nome), pedido_itens(descricao, quantidade, preco_unitario, custo_unitario, ordem)")
     .or(`status.neq.entregue,entregue_em.gte.${somarDias(hoje, -14)}`)
     .order("data_entrega", { ascending: true, nullsFirst: false });
   if (error) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar pedidos.</p>;
@@ -29,6 +29,7 @@ async function Carregar() {
       status: p.status,
       canal: p.canal,
       data_entrega: p.data_entrega,
+      criado: diaDe(p.created_at),
       total: t.total,
       resumo: itens.map((i) => `${i.quantidade}× ${i.descricao}`).join(", "),
       baixa: p.baixa_estoque_feita,

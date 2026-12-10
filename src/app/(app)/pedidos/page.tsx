@@ -2,13 +2,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { ListaPedidos, type LinhaPedido } from "./ListaPedidos";
-import { hojeISO, totaisPedido } from "./tipos";
+import { diaDe, hojeISO, totaisPedido } from "./tipos";
 
 async function Carregar() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("pedidos")
-    .select("id, numero, status, canal, data_entrega, desconto, clientes(nome), pedido_itens(quantidade, preco_unitario, custo_unitario)")
+    .select("id, numero, status, canal, data_entrega, desconto, created_at, clientes(nome), pedido_itens(quantidade, preco_unitario, custo_unitario)")
     .order("data_entrega", { ascending: true, nullsFirst: false })
     .order("numero", { ascending: false });
   if (error) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar pedidos.</p>;
@@ -28,6 +28,7 @@ async function Carregar() {
       status: p.status,
       canal: p.canal,
       data_entrega: p.data_entrega,
+      criado: diaDe(p.created_at),
       total: t.total,
       lucro: t.lucro,
       qtdItens: itens.reduce((s, i) => s + i.quantidade, 0),
