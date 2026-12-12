@@ -80,7 +80,7 @@ export function ChatAssistente() {
         type="button"
         onClick={() => setAberto(true)}
         aria-label="Assistente"
-        className={`${posicao} flex h-11 items-center gap-2 rounded-full bg-roxo pr-4 pl-3 max-md:in-[body:has([data-barra-salvar])]:bottom-36 max-md:in-[body:has([data-barra-salvar])]:px-3.5 text-sm font-semibold text-white shadow-lg transition-transform hover:bg-roxo-escuro active:scale-95`}
+        className={`${posicao} flex h-11 items-center gap-2 rounded-full bg-roxo pr-4 pl-3 max-md:in-[body:has([data-barra-salvar])]:bottom-42 max-md:in-[body:has([data-barra-salvar=editar])]:hidden max-md:in-[body:has([data-barra-salvar])]:px-3.5 text-sm font-semibold text-white shadow-lg transition-transform hover:bg-roxo-escuro active:scale-95`}
       >
         <Sparkles className="size-4" strokeWidth={2} aria-hidden />
         {/* com a barra de salvar na tela, no celular fica só o ícone */}

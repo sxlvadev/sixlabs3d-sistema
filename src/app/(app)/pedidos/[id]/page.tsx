@@ -56,9 +56,10 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
         <a
           href={`/pedidos/${p.id}/orcamento`}
           target="_blank"
+          aria-label="Orçamento em PDF"
           className="ml-auto shrink-0 rounded-lg border border-roxo px-3 py-2 whitespace-nowrap text-sm font-semibold text-roxo hover:bg-roxo-claro"
         >
-          Orçamento PDF
+          <span className="max-sm:hidden">Orçamento </span>PDF
         </a>
       </div>
       <FormPedido pedido={pedido} itensIniciais={itensIniciais} {...d} entregaPadrao="" />

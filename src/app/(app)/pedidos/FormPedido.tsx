@@ -7,7 +7,7 @@ import type { FilamentoResumo } from "@/lib/dados";
 import { reais } from "@/lib/format";
 import { CampoTempo } from "@/components/CampoTempo";
 import { salvarPedido } from "./actions";
-import { CANAIS, STATUS, gramasPorRolo, totaisPedido, type CorExtra, type ItemPedido, type Pedido, type Variacao } from "./tipos";
+import { CANAIS, STATUS, descreverCores, gramasPorRolo, totaisPedido, type CorExtra, type ItemPedido, type Pedido, type Variacao } from "./tipos";
 
 export type ProdutoParaPedido = {
   id: string;
@@ -106,6 +106,10 @@ export function FormPedido({
   }
 
   const t = totaisPedido(itens, n(desconto));
+  // no celular, ao editar, os itens salvos começam recolhidos (cores e tempo) para a tela não ficar enorme
+  const [recolhidos, setRecolhidos] = useState<string[]>(() => (pedido ? (itensIniciais ?? []).map((i) => i.chave) : []));
+  const alternar = (chave: string) => setRecolhidos((xs) => (xs.includes(chave) ? xs.filter((x) => x !== chave) : [...xs, chave]));
+  const corDoRolo = (id: string) => filamentos.find((f) => f.id === id)?.cor;
 
   // filamento que o pedido vai gastar x o que tem no rolo (só antes da baixa: depois já saiu do estoque)
   const faltas = pedido?.baixa_estoque_feita
@@ -142,11 +146,11 @@ export function FormPedido({
 
         <fieldset>
           <legend className="text-sm font-medium">Canal de origem</legend>
-          <div className="mt-1 grid grid-cols-4 gap-2">
+          <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {CANAIS.map((c) => (
               <label key={c.valor} className="cursor-pointer">
                 <input type="radio" name="canal" value={c.valor} defaultChecked={(pedido?.canal ?? "whatsapp") === c.valor} className="peer sr-only" />
-                <span className="block rounded-lg border border-zinc-300 py-2 text-center text-xs font-medium peer-checked:border-roxo peer-checked:bg-roxo-claro peer-checked:text-roxo md:text-sm">
+                <span className="block rounded-lg border border-zinc-300 py-2.5 text-center text-sm font-medium sm:py-2 sm:text-xs peer-checked:border-roxo peer-checked:bg-roxo-claro peer-checked:text-roxo md:text-sm">
                   {c.rotulo}
                 </span>
               </label>
@@ -155,13 +159,13 @@ export function FormPedido({
         </fieldset>
 
         <div className="grid grid-cols-2 gap-3">
-          <label className="block text-sm font-medium">
+          <label className="block min-w-0 text-sm font-medium">
             Entrega
-            <input name="data_entrega" type="date" defaultValue={pedido ? (pedido.data_entrega ?? "") : entregaPadrao} className={campo} />
+            <input name="data_entrega" type="date" defaultValue={pedido ? (pedido.data_entrega ?? "") : entregaPadrao} className={`${campo} min-h-12 min-w-0 appearance-none`} />
           </label>
-          <label className="block text-sm font-medium">
+          <label className="block min-w-0 text-sm font-medium">
             Status
-            <select name="status" defaultValue={pedido?.status ?? "orcamento"} className={campo}>
+            <select name="status" defaultValue={pedido?.status ?? "orcamento"} className={`${campo} min-h-12`}>
               {STATUS.map((s) => (
                 <option key={s.valor} value={s.valor}>
                   {s.rotulo}
@@ -172,7 +176,7 @@ export function FormPedido({
         </div>
       </section>
 
-      <section className="space-y-3 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
+      <section className="space-y-3 rounded-lg bg-superficie p-3 md:p-6 border border-linha">
         <h2 className="font-semibold">Itens</h2>
 
         {itens.length === 0 && <p className="text-sm text-cinza/60">Nenhum item ainda.</p>}
@@ -235,6 +239,22 @@ export function FormPedido({
                 </label>
               </div>
 
+              <button
+                type="button"
+                onClick={() => alternar(i.chave)}
+                aria-expanded={!recolhidos.includes(i.chave)}
+                className="mt-2 flex min-h-10 w-full items-center gap-2 rounded-md bg-zinc-50 px-2.5 py-1.5 text-left text-sm md:hidden"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">Cores e tempo</span>
+                  {recolhidos.includes(i.chave) && (
+                    <span className="block text-xs wrap-anywhere text-cinza/60">{descreverCores(i, corDoRolo) || "Sem filamento"}</span>
+                  )}
+                </span>
+                <span className="shrink-0 font-semibold text-roxo">{recolhidos.includes(i.chave) ? "Editar" : "Recolher"}</span>
+              </button>
+
+              <div className={recolhidos.includes(i.chave) ? "max-md:hidden" : ""}>
               <Cores item={i} rolos={rolos} onMudar={(m) => atualizar(i.chave, m)} />
 
               {!i.produto_id && (
@@ -249,6 +269,7 @@ export function FormPedido({
                   </label>
                 </div>
               )}
+              </div>
 
               <p className="mt-2 flex items-end justify-between gap-3 text-xs text-cinza/60">
                 <span>
@@ -325,7 +346,7 @@ export function FormPedido({
       </section>
 
       {faltas.length > 0 && (
-        <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <div role="status" className="rounded-lg border border-amber-800/40 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           <p className="font-semibold">Filamento insuficiente</p>
           <ul className="mt-1 space-y-0.5">
             {faltas.map(({ rolo, precisa, falta }) => (
@@ -340,12 +361,15 @@ export function FormPedido({
 
       {estado.erro && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{estado.erro}</p>}
 
-      {/* data-barra-salvar: no celular o botão do assistente sobe para não cobrir esta barra */}
-      <div data-barra-salvar className="sticky bottom-20 z-10 flex gap-2 md:bottom-4">
-        <button disabled={salvando} className="flex-1 rounded-lg bg-roxo py-3 font-semibold text-white shadow-lg hover:bg-roxo-escuro disabled:opacity-60 md:flex-none md:px-10">
+      {/* data-barra-salvar: no celular o botão do assistente sobe (novo) ou some (editar) para não cobrir esta barra */}
+      <div
+        data-barra-salvar={pedido ? "editar" : "novo"}
+        className="sticky bottom-[calc(3.4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex gap-2 border-t border-linha bg-cinza-claro px-4 py-2 md:bottom-4 md:mx-0 md:border-0 md:bg-transparent md:p-0"
+      >
+        <button disabled={salvando} className="flex-1 rounded-lg bg-roxo py-3 font-semibold text-white hover:bg-roxo-escuro disabled:opacity-60 md:flex-none md:shadow-lg md:px-10">
           {salvando ? "Salvando..." : "Salvar pedido"}
         </button>
-        <Link href="/pedidos" className="rounded-lg border border-zinc-300 bg-superficie px-5 py-3 font-medium shadow-lg">
+        <Link href="/pedidos" className="rounded-lg border border-zinc-300 bg-superficie px-5 py-3 font-medium md:shadow-lg">
           Cancelar
         </Link>
       </div>
@@ -571,13 +595,13 @@ function Cores({
                   ✕
                 </button>
               </div>
-              <div className="flex items-center gap-2">
-                {cores.length > 0 && <span className="w-12 shrink-0 text-[11px] text-cinza/60">Cor 1</span>}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-nowrap">
+                {cores.length > 0 && <span className="w-full shrink-0 text-[11px] text-cinza/60 sm:w-12">Cor 1</span>}
                 {select(v.filamento_id, (id) => mudarVar(k, { filamento_id: id }), `Variação ${k + 1}, ${rotuloCor(0)}`)}
               </div>
               {cores.map((_, j) => (
-                <div key={j} className="flex items-center gap-2">
-                  <span className="w-12 shrink-0 text-[11px] text-cinza/60">Cor {j + 2}</span>
+                <div key={j} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-nowrap">
+                  <span className="w-full shrink-0 text-[11px] text-cinza/60 sm:w-12">Cor {j + 2}</span>
                   {select(extrasDe(v)[j], (id) => mudarVar(k, { extras: extrasDe(v).map((x, i) => (i === j ? id : x)) }), `Variação ${k + 1}, cor ${j + 2}`)}
                 </div>
               ))}
