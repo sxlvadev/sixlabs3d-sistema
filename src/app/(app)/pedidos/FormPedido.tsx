@@ -22,7 +22,8 @@ export type ProdutoParaPedido = {
 
 const campo =
   "mt-1 w-full rounded-lg border border-zinc-300 bg-superficie px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
-const pequeno = "w-full rounded-lg border border-zinc-300 bg-superficie px-2 py-2 text-sm outline-none focus:border-roxo";
+// 16px no celular: com menos que isso o iPhone dá zoom na página ao tocar no campo
+const pequeno = "w-full rounded-lg border border-zinc-300 bg-superficie px-2 py-2 text-base outline-none focus:border-roxo md:text-sm";
 
 /** campo pequeno sem largura total (para gramas/quantidade ao lado do rolo) */
 const curto = pequeno.replace("w-full ", "");
@@ -180,19 +181,25 @@ export function FormPedido({
           {itens.map((i) => (
             <li key={i.chave} className="rounded-lg border border-zinc-200 p-3">
               <div className="flex items-start gap-2">
-                <input
-                  value={i.descricao}
-                  onChange={(e) => atualizar(i.chave, { descricao: e.target.value })}
-                  className="min-w-0 flex-1 rounded border-0 bg-transparent p-0 font-semibold outline-none focus:ring-0"
-                  aria-label="Descrição"
-                />
+                {/* o texto invisível dá a altura: descrição longa quebra linha em vez de ser cortada */}
+                <span className="grid min-w-0 flex-1 font-semibold">
+                  <span aria-hidden className="invisible col-start-1 row-start-1 whitespace-pre-wrap wrap-anywhere">{i.descricao + " "}</span>
+                  <textarea
+                    rows={1}
+                    value={i.descricao}
+                    onChange={(e) => atualizar(i.chave, { descricao: e.target.value.replace(/\n/g, " ") })}
+                    onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+                    className="col-start-1 row-start-1 resize-none overflow-hidden rounded border-0 bg-transparent p-0 wrap-anywhere outline-none focus:ring-0"
+                    aria-label="Descrição"
+                  />
+                </span>
                 {!i.produto_id && <span className="rounded bg-zinc-100 px-1.5 text-[10px] text-cinza/60">avulso</span>}
-                <button type="button" onClick={() => setItens((xs) => xs.filter((x) => x.chave !== i.chave))} className="text-sm text-red-500" aria-label="Remover item">
+                <button type="button" onClick={() => setItens((xs) => xs.filter((x) => x.chave !== i.chave))} className="-mt-2 -mr-2 grid size-10 shrink-0 place-items-center text-sm text-red-500" aria-label="Remover item">
                   ✕
                 </button>
               </div>
 
-              <div className="mt-2 grid grid-cols-[auto_1fr] items-center gap-2">
+              <div className="mt-1 grid grid-cols-[auto_1fr] items-center gap-3">
                 {i.variacoes.length ? (
                   <span className="px-1 text-sm font-semibold tabular-nums">{i.quantidade} peças</span>
                 ) : (
@@ -214,7 +221,7 @@ export function FormPedido({
                   </button>
                 </div>
                 )}
-                <label className="flex items-center gap-1 text-xs text-cinza/60">
+                <label className="flex items-center gap-1.5 text-xs text-cinza/60">
                   R$/un
                   <input
                     type="number"
@@ -243,11 +250,11 @@ export function FormPedido({
                 </div>
               )}
 
-              <p className="mt-2 flex justify-between text-xs text-cinza/60">
+              <p className="mt-2 flex items-end justify-between gap-3 text-xs text-cinza/60">
                 <span>
                   {Math.round(i.peso_g * i.quantidade)} g · {formatarTempo(i.tempo_min * i.quantidade)} · custo {reais(i.custo_unitario)}/un
                 </span>
-                <b className="text-sm text-cinza">{reais(i.quantidade * i.preco_unitario)}</b>
+                <b className="shrink-0 text-sm text-cinza">{reais(i.quantidade * i.preco_unitario)}</b>
               </p>
             </li>
           ))}
@@ -333,7 +340,8 @@ export function FormPedido({
 
       {estado.erro && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{estado.erro}</p>}
 
-      <div className="sticky bottom-20 flex gap-2 md:bottom-4">
+      {/* data-barra-salvar: no celular o botão do assistente sobe para não cobrir esta barra */}
+      <div data-barra-salvar className="sticky bottom-20 z-10 flex gap-2 md:bottom-4">
         <button disabled={salvando} className="flex-1 rounded-lg bg-roxo py-3 font-semibold text-white shadow-lg hover:bg-roxo-escuro disabled:opacity-60 md:flex-none md:px-10">
           {salvando ? "Salvando..." : "Salvar pedido"}
         </button>
@@ -370,10 +378,19 @@ function ItemAvulso({
     <div className="space-y-2 rounded-lg border-2 border-roxo/30 bg-roxo-claro/40 p-3">
       <p className="text-sm font-semibold">Item avulso (peça sob medida)</p>
       <input value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Descrição *" className={pequeno} />
-      <div className="grid grid-cols-3 gap-2">
-        <input type="number" min="0" inputMode="decimal" value={peso} onChange={(e) => setPeso(e.target.value)} placeholder="Peso (g)" className={pequeno} />
-        <CampoTempo rotulo="Tempo de impressão" placeholder="Impressão (1,21)" minutos={tempo} onMinutos={setTempo} className={pequeno} />
-        <CampoTempo rotulo="Tempo de acabamento" placeholder="Acabam. (15min)" minutos={acab} onMinutos={setAcab} className={pequeno} />
+      <div className="grid grid-cols-3 items-start gap-2 text-xs text-cinza/70">
+        <label>
+          Peso (g)
+          <input type="number" min="0" inputMode="decimal" value={peso} onChange={(e) => setPeso(e.target.value)} placeholder="16" className={pequeno} />
+        </label>
+        <label>
+          Impressão
+          <CampoTempo rotulo="Tempo de impressão" placeholder="1,21" minutos={tempo} onMinutos={setTempo} className={pequeno} />
+        </label>
+        <label>
+          Acabamento
+          <CampoTempo rotulo="Tempo de acabamento" placeholder="15min" minutos={acab} onMinutos={setAcab} className={pequeno} />
+        </label>
       </div>
       <select value={filamentoId} onChange={(e) => setFilamentoId(e.target.value)} className={pequeno} aria-label="Filamento">
         <option value="">Sem filamento</option>
@@ -384,11 +401,11 @@ function ItemAvulso({
           </option>
         ))}
       </select>
-      <div className="flex items-center gap-2 text-sm">
+      <div className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center">
         <span className="text-cinza/70">
           Custo {reais(c.total)} · estimado <b className="text-roxo">{reais(c.precoEstimado)}</b>
         </span>
-        <input type="number" step="0.01" min="0" inputMode="decimal" value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="Preço manual" className={`${pequeno} ml-auto w-32`} />
+        <input type="number" step="0.01" min="0" inputMode="decimal" value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="Preço manual" className={`${pequeno} sm:ml-auto sm:w-32`} />
       </div>
       <div className="flex gap-2">
         <button
@@ -570,11 +587,11 @@ function Cores({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="flex flex-wrap gap-x-4 gap-y-1">
-          <button type="button" onClick={addVar} className="font-semibold text-roxo">
+        <span className="flex flex-wrap gap-x-4">
+          <button type="button" onClick={addVar} className="py-2 font-semibold text-roxo md:py-0">
             + Peças em outra cor
           </button>
-          <button type="button" onClick={addCor} className="font-semibold text-roxo">
+          <button type="button" onClick={addCor} className="py-2 font-semibold text-roxo md:py-0">
             + Cor na mesma peça
           </button>
         </span>
@@ -608,12 +625,16 @@ function Linha({
   onRemover?: () => void;
 }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
       {rolos && onRolo ? (
-        <select value={rolo ?? ""} onChange={(e) => onRolo(e.target.value || null)} className={`${pequeno} min-w-0 flex-1`} aria-label={rotulo}>
-          <option value="">{vazio}</option>
-          <OpcoesRolos rolos={rolos} />
-        </select>
+        <>
+          {/* no celular o rolo ocupa a linha toda, senão o nome fica cortado */}
+          <select value={rolo ?? ""} onChange={(e) => onRolo(e.target.value || null)} className={`${pequeno} sm:min-w-0 sm:flex-1`} aria-label={rotulo}>
+            <option value="">{vazio}</option>
+            <OpcoesRolos rolos={rolos} />
+          </select>
+          <span className="flex-1 text-xs text-cinza/70 sm:hidden">{rotulo}</span>
+        </>
       ) : (
         <span className="min-w-0 flex-1 text-xs text-cinza/70">{rotulo}</span>
       )}

@@ -79,10 +79,12 @@ export function ChatAssistente() {
       <button
         type="button"
         onClick={() => setAberto(true)}
-        className={`${posicao} flex h-11 items-center gap-2 rounded-full bg-roxo pr-4 pl-3 text-sm font-semibold text-white shadow-lg transition-transform hover:bg-roxo-escuro active:scale-95`}
+        aria-label="Assistente"
+        className={`${posicao} flex h-11 items-center gap-2 rounded-full bg-roxo pr-4 pl-3 max-md:in-[body:has([data-barra-salvar])]:bottom-36 max-md:in-[body:has([data-barra-salvar])]:px-3.5 text-sm font-semibold text-white shadow-lg transition-transform hover:bg-roxo-escuro active:scale-95`}
       >
         <Sparkles className="size-4" strokeWidth={2} aria-hidden />
-        Assistente
+        {/* com a barra de salvar na tela, no celular fica só o ícone */}
+        <span className="max-md:in-[body:has([data-barra-salvar])]:hidden">Assistente</span>
         {mensagens.length > 0 && <span className="size-2 rounded-full bg-white/80" aria-label="conversa em andamento" />}
       </button>
     );

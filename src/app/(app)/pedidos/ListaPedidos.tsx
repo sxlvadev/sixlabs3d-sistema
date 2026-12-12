@@ -29,7 +29,7 @@ export function ListaPedidos({ pedidos, hoje }: { pedidos: LinhaPedido[]; hoje: 
 
   return (
     <div className="space-y-3">
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
         <Chip ativo={filtro === "abertos"} onClick={() => setFiltro("abertos")}>Em aberto</Chip>
         {atrasados > 0 && (
           <Chip ativo={filtro === "atrasados"} onClick={() => setFiltro("atrasados")} alerta>
@@ -63,18 +63,20 @@ export function ListaPedidos({ pedidos, hoje }: { pedidos: LinhaPedido[]; hoje: 
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-cinza/50">#{p.numero}</span>
                   <span className="min-w-0 flex-1 truncate font-semibold">{p.cliente}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.cor}`}>{st.rotulo}</span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.cor}`}>{st.rotulo}</span>
                 </div>
-                <div className="mt-1 flex items-center justify-between text-sm text-cinza/70">
-                  <span className="flex items-center gap-1.5">
-                    <Icone i={infoCanal(p.canal).icone} className="size-3.5" /> {p.qtdItens} {p.qtdItens === 1 ? "item" : "itens"} ·{" "}
-                    <span className={atrasado ? "font-bold text-red-600" : ""}>
-                      {formatarData(p.data_entrega)}
-                      {atrasado && " · atrasado"}
+                <div className="mt-1 flex items-end justify-between gap-3 text-sm text-cinza/70">
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-1.5 whitespace-nowrap">
+                      <Icone i={infoCanal(p.canal).icone} className="size-3.5 shrink-0" /> {p.qtdItens} {p.qtdItens === 1 ? "item" : "itens"} ·{" "}
+                      <span className={atrasado ? "font-bold text-red-600" : ""}>
+                        {formatarData(p.data_entrega)}
+                        {atrasado && " · atrasado"}
+                      </span>
                     </span>
-                    {p.status === "orcamento" && <span className="text-cinza/50">· criado {haDias(diasEntre(p.criado, hoje))}</span>}
+                    {p.status === "orcamento" && <span className="block text-xs text-cinza/50">criado {haDias(diasEntre(p.criado, hoje))}</span>}
                   </span>
-                  <span className="text-right">
+                  <span className="shrink-0 text-right whitespace-nowrap">
                     <b className="text-cinza">{reais(p.total)}</b>
                     <span className={`block text-[11px] ${p.lucro < 0 ? "text-red-600" : "text-green-700"}`}>lucro {reais(p.lucro)}</span>
                   </span>
@@ -93,7 +95,7 @@ function Chip({ ativo, onClick, children, alerta }: { ativo: boolean; onClick: (
     <button
       type="button"
       onClick={onClick}
-      className={`shrink-0 rounded-md px-3 py-1.5 text-sm ${
+      className={`min-h-10 shrink-0 rounded-md px-3 py-1.5 text-sm md:min-h-0 ${
         ativo ? (alerta ? "bg-red-600 text-white" : "bg-roxo text-white") : alerta ? "bg-red-50 text-red-700" : "border border-linha bg-superficie text-cinza"
       }`}
     >
