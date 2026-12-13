@@ -1,0 +1,45 @@
+import type { createClient } from "@/lib/supabase/server";
+import { descreverCores, type ItemCores } from "../pedidos/tipos";
+import { preverFila } from "./previsao";
+import type { CardFila } from "./ListaFila";
+
+type ItemBanco = ItemCores & { descricao: string; tempo_min: number; ordem: number; foto_url?: string | null; link_modelo?: string | null };
+type LinhaBanco = { id: string; numero: number; status: string; data_entrega: string | null; clientes: { nome: string } | null; pedido_itens: ItemBanco[] | null };
+
+/** Pedidos aprovados e produzindo, na ordem de impressão; null se deu erro */
+export async function lerFila(supabase: Awaited<ReturnType<typeof createClient>>, horasDia: number, hoje: string): Promise<CardFila[] | null> {
+  const buscar = async (extras: string) => {
+    const r = await supabase
+      .from("pedidos")
+      .select(`id, numero, status, data_entrega, clientes(nome), pedido_itens(descricao, quantidade, peso_g, tempo_min, ordem, filamento_id, cores, variacoes${extras})`)
+      .in("status", ["aprovado", "produzindo"]);
+    return { data: r.data as unknown as LinhaBanco[] | null, error: r.error };
+  };
+  const [primeira, { data: rolos }] = await Promise.all([buscar(", foto_url, link_modelo"), supabase.from("filamentos").select("id, cor")]);
+  // banco sem a migração 0012: mostra sem foto e link
+  const { data, error } = primeira.error ? await buscar("") : primeira;
+  if (error || !data) return null;
+
+  const corDe = new Map((rolos ?? []).map((r) => [r.id, r.cor as string]));
+  const linhas = data.map((p) => {
+    const itens = [...(p.pedido_itens ?? [])].sort((a, b) => a.ordem - b.ordem);
+    return {
+      id: p.id,
+      numero: p.numero,
+      cliente: p.clientes?.nome ?? "Sem cliente",
+      status: p.status,
+      data_entrega: p.data_entrega,
+      minutos: itens.reduce((s, i) => s + i.tempo_min * i.quantidade, 0),
+      semTempo: itens.some((i) => !i.tempo_min),
+      itens: itens.map((i) => ({
+        descricao: i.descricao,
+        quantidade: i.quantidade,
+        cores: descreverCores(i, (id) => corDe.get(id)),
+        minutos: i.tempo_min * i.quantidade,
+        foto_url: i.foto_url ?? null,
+        link_modelo: i.link_modelo ?? null,
+      })),
+    };
+  });
+  return preverFila(linhas, horasDia, hoje);
+}

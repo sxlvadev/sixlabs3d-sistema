@@ -48,6 +48,9 @@ export type ItemPedido = {
   purga_g: number;
   /** se preenchido, cada cor tem a sua quantidade (soma = quantidade) e substitui filamento_id */
   variacoes: Variacao[];
+  /** foto e link do modelo: uso interno, não saem no PDF */
+  foto_url: string | null;
+  link_modelo: string | null;
   custo_unitario: number;
 };
 
@@ -62,6 +65,18 @@ export type Pedido = {
   desconto: number;
   baixa_estoque_feita: boolean;
 };
+
+/** Link digitado -> endereço http(s) completo, ou null se não é um endereço (barra "javascript:" etc.) */
+export function linkSeguro(texto: string | null | undefined) {
+  const t = (texto ?? "").trim();
+  if (!t) return null;
+  try {
+    const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`);
+    return /^https?:$/.test(u.protocol) && u.hostname.includes(".") ? u.href : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Data de hoje em São Luís (YYYY-MM-DD) */
 export const hojeISO = () =>

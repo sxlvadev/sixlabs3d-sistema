@@ -4,15 +4,18 @@ import { createClient } from "@/lib/supabase/server";
 import { FormPedido } from "../FormPedido";
 import { excluirPedido } from "../actions";
 import { dadosFormPedido } from "../dados";
-import { diaDe, diasEntre, estaAtrasado, haDias, hojeISO, type ItemPedido, type Pedido } from "../tipos";
+import { diaDe, diasEntre, estaAtrasado, haDias, hojeISO, totaisPedido, type ItemPedido, type Pedido } from "../tipos";
+import type { Pagamento } from "../pagamentos";
 import { BotaoExcluir } from "./BotaoExcluir";
+import { Pagamentos } from "./Pagamentos";
 
 async function Carregar({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data: p }, { data: itens }, d] = await Promise.all([
+  const [{ data: p }, { data: itens }, { data: pagos }, d] = await Promise.all([
     supabase.from("pedidos").select("*").eq("id", id).maybeSingle(),
     supabase.from("pedido_itens").select("*").eq("pedido_id", id).order("ordem"),
+    supabase.from("pagamentos").select("id, valor, forma, pago_em").eq("pedido_id", id).order("pago_em").order("created_at"),
     dadosFormPedido(),
   ]);
   if (!p) notFound();
@@ -31,6 +34,8 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
     cores: Array.isArray(i.cores) ? i.cores : [],
     purga_g: Number(i.purga_g) || 0,
     variacoes: Array.isArray(i.variacoes) ? i.variacoes : [],
+    foto_url: i.foto_url ?? null,
+    link_modelo: i.link_modelo ?? null,
     custo_unitario: Number(i.custo_unitario),
   }));
 
@@ -62,6 +67,15 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
           <span className="max-sm:hidden">Orçamento </span>PDF
         </a>
       </div>
+      {/* pagos é null enquanto a migração 0012 não rodou */}
+      {pagos && (
+        <Pagamentos
+          pedido={p.id}
+          total={totaisPedido(itensIniciais, pedido.desconto).total}
+          pagamentos={pagos.map((x) => ({ ...x, valor: Number(x.valor) })) as Pagamento[]}
+          hoje={hoje}
+        />
+      )}
       <FormPedido pedido={pedido} itensIniciais={itensIniciais} {...d} entregaPadrao="" />
       <BotaoExcluir id={p.id} numero={p.numero} acao={excluirPedido} />
     </div>

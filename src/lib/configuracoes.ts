@@ -8,6 +8,7 @@ export type Configuracoes = {
   estoque_minimo_g: number;
   prazo_padrao_dias: number;
   validade_orcamento_dias: number;
+  horas_impressao_dia: number;
 };
 
 type Campo = {
@@ -26,6 +27,7 @@ export const gruposConfig: { titulo: string; campos: Campo[] }[] = [
       { chave: "tarifa_kwh", rotulo: "Tarifa de energia", ajuda: "Valor do kWh na conta de luz, com impostos", unidade: "R$/kWh", passo: "0.0001" },
       { chave: "consumo_impressora_w", rotulo: "Consumo da impressora", ajuda: "Potência média durante a impressão", unidade: "W", passo: "1" },
       { chave: "desgaste_por_hora", rotulo: "Desgaste da máquina", ajuda: "Bico, mesa, correias e manutenção divididos por hora", unidade: "R$/h", passo: "0.01" },
+      { chave: "horas_impressao_dia", rotulo: "Horas de impressão por dia", ajuda: "Quanto a impressora trabalha por dia, em média (previsão da fila)", unidade: "h/dia", passo: "0.5" },
     ],
   },
   {

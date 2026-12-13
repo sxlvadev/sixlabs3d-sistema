@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { CANAIS, STATUS, type ItemPedido } from "./tipos";
+import { CANAIS, STATUS, linkSeguro, type ItemPedido } from "./tipos";
 
 export type EstadoPedido = { erro?: string };
 
@@ -25,6 +25,8 @@ export async function salvarPedido(
   if (itens.length === 0) return { erro: "Adicione pelo menos um item." };
   if (itens.some((i) => !i.descricao?.trim() || !(i.quantidade > 0)))
     return { erro: "Todo item precisa de descrição e quantidade." };
+  const linkRuim = itens.find((i) => i.link_modelo?.trim() && !linkSeguro(i.link_modelo));
+  if (linkRuim) return { erro: `O link do modelo de "${linkRuim.descricao.trim()}" não é um endereço válido.` };
   if (!STATUS.some((s) => s.valor === status) || !CANAIS.some((c) => c.valor === canal))
     return { erro: "Status ou canal inválido." };
 
@@ -51,6 +53,8 @@ export async function salvarPedido(
       cores: (i.cores ?? []).filter((c) => c.filamento_id && c.peso_g > 0),
       purga_g: Math.max(0, Number(i.purga_g) || 0),
       variacoes: (i.variacoes ?? []).filter((v) => v.filamento_id && v.quantidade > 0),
+      foto_url: linkSeguro(i.foto_url),
+      link_modelo: linkSeguro(i.link_modelo),
       custo_unitario: i.custo_unitario,
     })),
   });
@@ -61,6 +65,7 @@ export async function salvarPedido(
 
   revalidatePath("/pedidos");
   revalidatePath("/kanban");
+  revalidatePath("/fila");
   revalidatePath("/filamentos");
   revalidatePath("/");
   redirect("/pedidos");
@@ -75,6 +80,7 @@ export async function excluirPedido(form: FormData) {
   if (error?.code === "PGRST202") await supabase.from("pedidos").delete().eq("id", id);
   revalidatePath("/pedidos");
   revalidatePath("/kanban");
+  revalidatePath("/fila");
   revalidatePath("/filamentos");
   revalidatePath("/");
   redirect("/pedidos");

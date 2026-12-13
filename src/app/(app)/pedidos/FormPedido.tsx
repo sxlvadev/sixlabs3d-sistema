@@ -7,18 +7,8 @@ import type { FilamentoResumo } from "@/lib/dados";
 import { reais } from "@/lib/format";
 import { CampoTempo } from "@/components/CampoTempo";
 import { salvarPedido } from "./actions";
+import { Modelo } from "./Modelo";
 import { CANAIS, STATUS, descreverCores, gramasPorRolo, totaisPedido, type CorExtra, type ItemPedido, type Pedido, type Variacao } from "./tipos";
-
-export type ProdutoParaPedido = {
-  id: string;
-  nome: string;
-  material: string;
-  filamento_id: string | null;
-  peso_medio_g: number;
-  tempo_medio_min: number;
-  tempo_acabamento_min: number;
-  preco: number;
-};
 
 const campo =
   "mt-1 w-full rounded-lg border border-zinc-300 bg-superficie px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
@@ -38,7 +28,6 @@ export function FormPedido({
   pedido,
   itensIniciais,
   clientes,
-  produtos,
   filamentos,
   params,
   entregaPadrao,
@@ -46,7 +35,6 @@ export function FormPedido({
   pedido?: Pedido;
   itensIniciais?: ItemPedido[];
   clientes: { id: string; nome: string }[];
-  produtos: ProdutoParaPedido[];
   filamentos: FilamentoResumo[];
   params: ParamsCusto;
   entregaPadrao: string;
@@ -73,18 +61,6 @@ export function FormPedido({
     }, 0);
     return Math.round((soma / q) * 100) / 100;
   };
-
-  function adicionarProduto(id: string) {
-    const p = produtos.find((x) => x.id === id);
-    if (!p) return;
-    const filamento_id =
-      p.filamento_id ?? rolos.find((f) => f.material.toLowerCase() === p.material.toLowerCase())?.id ?? null;
-    const base = { peso_g: p.peso_medio_g, tempo_min: p.tempo_medio_min, tempo_acabamento_min: p.tempo_acabamento_min, filamento_id };
-    setItens((xs) => [
-      ...xs,
-      { chave: novaChave(), produto_id: p.id, descricao: p.nome, quantidade: 1, preco_unitario: p.preco, ...base, cores: [], purga_g: 0, variacoes: [], custo_unitario: custoDe(base, p.material).total },
-    ]);
-  }
 
   function atualizar(chave: string, mudanca: Partial<ItemPedido>) {
     setItens((xs) =>
@@ -197,7 +173,6 @@ export function FormPedido({
                     aria-label="Descrição"
                   />
                 </span>
-                {!i.produto_id && <span className="rounded bg-zinc-100 px-1.5 text-[10px] text-cinza/60">avulso</span>}
                 <button type="button" onClick={() => setItens((xs) => xs.filter((x) => x.chave !== i.chave))} className="-mt-2 -mr-2 grid size-10 shrink-0 place-items-center text-sm text-red-500" aria-label="Remover item">
                   ✕
                 </button>
@@ -239,6 +214,8 @@ export function FormPedido({
                 </label>
               </div>
 
+              <Modelo item={i} onMudar={(m) => atualizar(i.chave, m)} />
+
               <button
                 type="button"
                 onClick={() => alternar(i.chave)}
@@ -257,18 +234,16 @@ export function FormPedido({
               <div className={recolhidos.includes(i.chave) ? "max-md:hidden" : ""}>
               <Cores item={i} rolos={rolos} onMudar={(m) => atualizar(i.chave, m)} />
 
-              {!i.produto_id && (
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <label className="text-xs text-cinza/60">
-                    Impressão
-                    <CampoTempo rotulo="Tempo de impressão" minutos={i.tempo_min} onMinutos={(m) => atualizar(i.chave, { tempo_min: m })} className={pequeno} />
-                  </label>
-                  <label className="text-xs text-cinza/60">
-                    Acabamento
-                    <CampoTempo rotulo="Tempo de acabamento" placeholder="ex.: 15min" minutos={i.tempo_acabamento_min} onMinutos={(m) => atualizar(i.chave, { tempo_acabamento_min: m })} className={pequeno} />
-                  </label>
-                </div>
-              )}
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <label className="text-xs text-cinza/60">
+                  Impressão
+                  <CampoTempo rotulo="Tempo de impressão" minutos={i.tempo_min} onMinutos={(m) => atualizar(i.chave, { tempo_min: m })} className={pequeno} />
+                </label>
+                <label className="text-xs text-cinza/60">
+                  Acabamento
+                  <CampoTempo rotulo="Tempo de acabamento" placeholder="ex.: 15min" minutos={i.tempo_acabamento_min} onMinutos={(m) => atualizar(i.chave, { tempo_acabamento_min: m })} className={pequeno} />
+                </label>
+              </div>
               </div>
 
               <p className="mt-2 flex items-end justify-between gap-3 text-xs text-cinza/60">
@@ -281,34 +256,18 @@ export function FormPedido({
           ))}
         </ul>
 
-        <div className="flex flex-col gap-2 md:flex-row">
-          <select
-            value=""
-            onChange={(e) => {
-              adicionarProduto(e.target.value);
-              e.target.value = "";
-            }}
-            className={`${campo} mt-0 flex-1`}
-            aria-label="Adicionar do catálogo"
-          >
-            <option value="">+ Adicionar do catálogo...</option>
-            {produtos.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nome} — {reais(p.preco)}
-              </option>
-            ))}
-          </select>
-          <button type="button" onClick={() => setAbrirAvulso(true)} className="rounded-lg border border-dashed border-roxo px-4 py-2.5 text-sm font-medium text-roxo">
-            + Item avulso
+        {!abrirAvulso && (
+          <button type="button" onClick={() => setAbrirAvulso(true)} className="min-h-11 w-full rounded-lg border border-dashed border-roxo px-4 py-2.5 text-sm font-medium text-roxo">
+            + Adicionar item
           </button>
-        </div>
+        )}
 
         {abrirAvulso && (
           <ItemAvulso
             rolos={rolos}
             custoDe={custoDe}
             onAdicionar={(item) => {
-              setItens((xs) => [...xs, { ...item, cores: [], purga_g: 0, variacoes: [], chave: novaChave() }]);
+              setItens((xs) => [...xs, { ...item, cores: [], purga_g: 0, variacoes: [], foto_url: null, link_modelo: null, chave: novaChave() }]);
               setAbrirAvulso(false);
             }}
             onCancelar={() => setAbrirAvulso(false)}
@@ -385,7 +344,7 @@ function ItemAvulso({
 }: {
   rolos: FilamentoResumo[];
   custoDe: (i: Pick<ItemPedido, "peso_g" | "tempo_min" | "tempo_acabamento_min" | "filamento_id">, material?: string) => ReturnType<typeof calcularCusto>;
-  onAdicionar: (i: Omit<ItemPedido, "chave" | "cores" | "purga_g" | "variacoes">) => void;
+  onAdicionar: (i: Omit<ItemPedido, "chave" | "cores" | "purga_g" | "variacoes" | "foto_url" | "link_modelo">) => void;
   onCancelar: () => void;
 }) {
   const [descricao, setDescricao] = useState("");
@@ -400,7 +359,7 @@ function ItemAvulso({
 
   return (
     <div className="space-y-2 rounded-lg border-2 border-roxo/30 bg-roxo-claro/40 p-3">
-      <p className="text-sm font-semibold">Item avulso (peça sob medida)</p>
+      <p className="text-sm font-semibold">Novo item</p>
       <input value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Descrição *" className={pequeno} />
       <div className="grid grid-cols-3 items-start gap-2 text-xs text-cinza/70">
         <label>

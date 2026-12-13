@@ -1,11 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { calcularCusto, precoKgPara } from "@/lib/custos";
 import { soDigitos } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { dadosFormPedido } from "../dados";
-import { CANAIS, hojeISO, type ItemPedido, type Pedido } from "../tipos";
+import { CANAIS, hojeISO, linkSeguro, type ItemPedido, type Pedido } from "../tipos";
 
 // Qualquer serviço compatível com a API da OpenAI (padrão: Google Gemini).
 // Trocar de serviço = trocar as variáveis IA_URL, IA_MODELO e GEMINI_API_KEY/IA_API_KEY. Chave só no servidor.
@@ -15,7 +14,7 @@ const RESERVAS = (process.env.IA_RESERVAS ?? "gemini-flash-latest,gemini-flash-l
 
 export type Mensagem = { papel: "voce" | "assistente"; texto: string };
 
-/** O que a IA devolve na ferramenta (com códigos curtos C1/P1 em vez dos ids) */
+/** O que a IA devolve na ferramenta (com códigos curtos C1/F1 em vez dos ids) */
 type Argumentos = {
   cliente: string | null;
   cliente_texto: string | null;
@@ -25,10 +24,10 @@ type Argumentos = {
   desconto: number;
   observacoes: string;
   itens: {
-    produto: string | null;
     descricao: string;
     quantidade: number;
     preco_unitario: number | null;
+    link_modelo?: string | null;
     cores?: string[] | null;
     variacoes?: { quantidade: number; cores: string[] }[] | null;
   }[];
@@ -59,10 +58,10 @@ const ferramenta = {
           items: {
             type: "object",
             properties: {
-              produto: { type: ["string", "null"], description: "código do produto (ex.: P2), ou null para item avulso" },
               descricao: { type: "string" },
               quantidade: { type: "integer", minimum: 1 },
-              preco_unitario: { type: ["number", "null"], description: "só se o dono disse um preço; senão null (usa o do catálogo)" },
+              preco_unitario: { type: ["number", "null"], description: "só se o dono disse um preço; senão null" },
+              link_modelo: { type: ["string", "null"], description: "link do modelo 3D (MakerWorld, Printables...), se o dono mandou" },
               cores: {
                 type: ["array", "null"],
                 items: { type: "string" },
@@ -81,7 +80,7 @@ const ferramenta = {
                 },
               },
             },
-            required: ["produto", "descricao", "quantidade", "preco_unitario"],
+            required: ["descricao", "quantidade", "preco_unitario"],
           },
         },
       },
@@ -103,10 +102,10 @@ export async function conversarAssistente(mensagens: Mensagem[]): Promise<Respos
   const sistema = `Você é o assistente de pedidos da SixLabs3D (impressão 3D em São Luís-MA). Fala com o dono, em português, de forma curta e direta.
 Objetivo: montar um pedido a partir do que ele disser e chamar a ferramenta montar_pedido.
 Regras:
-- Use SÓ os códigos (C1, P1...) das listas abaixo. Combine por aproximação (singular/plural, sem acento, palavras parciais): "chaveiros" casa com "Chaveiro X". Se só um item casa, use-o sem perguntar. Se mais de um casa, pergunte qual.
-- Produto do catálogo já tem preço: NÃO pergunte preço dele.
+- Use SÓ os códigos (C1, F1...) das listas abaixo. Combine por aproximação (sem acento, palavras parciais). Se só um casa, use-o sem perguntar. Se mais de um casa, pergunte qual.
 - Cliente fora do cadastro: cliente null, cliente_texto com o nome e cliente_whatsapp se ele disse (o sistema cadastra o cliente sozinho). Antes, confira se não é um cliente do cadastro com nome parecido.
-- Item que não está no catálogo: produto null (item avulso) e pergunte o preço se ele não disse.
+- Cada peça é única: pergunte o preço se ele não disse.
+- Link de modelo 3D vai em link_modelo do item, NUNCA nas observações (elas saem no PDF do cliente).
 - Datas relativas ("sexta", "semana que vem") viram YYYY-MM-DD a partir de hoje. Sem data: hoje + ${d.params.prazo_padrao_dias ?? 7} dias.
 - Canal padrão: whatsapp. Desconto em %: converta para reais usando os preços.
 - O que o pedido precisa: itens com quantidade (obrigatório), cliente, prazo de entrega, canal, desconto e observações (cores, personalização, endereço).
@@ -122,9 +121,7 @@ Canais: ${CANAIS.map((c) => c.valor).join(", ")}.
 Clientes (código | nome):
 ${d.clientes.map((c, i) => `C${i + 1} | ${c.nome}`).join("\n") || "(nenhum)"}
 Filamentos (código | material cor · marca):
-${rolosAtivos.map((f, i) => `F${i + 1} | ${f.material} ${f.cor}${f.marca ? ` · ${f.marca}` : ""}`).join("\n") || "(nenhum)"}
-Produtos (código | nome | preço R$):
-${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join("\n") || "(nenhum)"}`;
+${rolosAtivos.map((f, i) => `F${i + 1} | ${f.material} ${f.cor}${f.marca ? ` · ${f.marca}` : ""}`).join("\n") || "(nenhum)"}`;
 
   // tenta o modelo principal e, se estiver sobrecarregado/indisponível, os reservas
   const modelos = [...new Set([MODELO, ...RESERVAS])];
@@ -177,7 +174,6 @@ ${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join
     return m && m[1].toUpperCase() === prefixo ? lista[Number(m[2]) - 1] : undefined;
   };
   let cliente: { id: string; nome: string } | undefined = pelo(d.clientes, "C", a.cliente);
-  const rolos = d.filamentos.filter((f) => f.ativo);
   const avisos: string[] = [];
   const nomeNovo = String(a.cliente_texto ?? "").trim().slice(0, 120);
   if (!cliente && nomeNovo) {
@@ -228,34 +224,10 @@ ${d.produtos.map((p, i) => `P${i + 1} | ${p.nome} | ${p.preco.toFixed(2)}`).join
   const itens: ItemPedido[] = (a.itens ?? []).flatMap((i, n): ItemPedido[] => {
     const quantidade = Math.max(1, Math.round(Number(i.quantidade) || 1));
     const precoDito = i.preco_unitario == null ? null : Math.max(0, Number(i.preco_unitario) || 0);
-    const prod = pelo(d.produtos, "P", i.produto);
-    if (!prod) {
-      const descricao = String(i.descricao ?? "").trim();
-      if (!descricao) return [];
-      if (precoDito == null) avisos.push(`"${descricao}" é avulso e está sem preço: preencha o R$/un.`);
-      return [comCores({ chave: `a${n}`, produto_id: null, descricao, quantidade, preco_unitario: precoDito ?? 0, peso_g: 0, tempo_min: 0, tempo_acabamento_min: 0, filamento_id: null, cores: [], purga_g: 0, variacoes: [], custo_unitario: 0 }, i)];
-    }
-    const filamento_id = prod.filamento_id ?? rolos.find((f) => f.material.toLowerCase() === prod.material.toLowerCase())?.id ?? null;
-    const { precoKg } = precoKgPara(prod.material, filamento_id, d.filamentos);
-    const custo = calcularCusto(
-      { peso_g: prod.peso_medio_g, tempo_min: prod.tempo_medio_min, tempo_acabamento_min: prod.tempo_acabamento_min, preco_kg: precoKg },
-      d.params,
-    ).total;
-    return [comCores({
-      chave: `p${n}`,
-      produto_id: prod.id,
-      descricao: prod.nome,
-      quantidade,
-      preco_unitario: precoDito ?? prod.preco,
-      peso_g: prod.peso_medio_g,
-      tempo_min: prod.tempo_medio_min,
-      tempo_acabamento_min: prod.tempo_acabamento_min,
-      filamento_id,
-      cores: [],
-      purga_g: 0,
-      variacoes: [],
-      custo_unitario: custo,
-    }, i)];
+    const descricao = String(i.descricao ?? "").trim();
+    if (!descricao) return [];
+    if (precoDito == null) avisos.push(`"${descricao}" está sem preço: preencha o R$/un.`);
+    return [comCores({ chave: `a${n}`, produto_id: null, descricao, quantidade, preco_unitario: precoDito ?? 0, peso_g: 0, tempo_min: 0, tempo_acabamento_min: 0, filamento_id: null, cores: [], purga_g: 0, variacoes: [], foto_url: null, link_modelo: linkSeguro(i.link_modelo), custo_unitario: 0 }, i)];
   });
 
   const pedido: Pedido = {

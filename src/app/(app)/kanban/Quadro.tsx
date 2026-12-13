@@ -28,6 +28,7 @@ export type CardPedido = {
   data_entrega: string | null;
   criado: string;
   total: number;
+  falta: number;
   resumo: string;
   baixa: boolean;
 };
@@ -216,6 +217,10 @@ function ConteudoCard({ card, hoje, flutuando, children }: { card: CardPedido; h
         </span>
         <b>{reais(card.total)}</b>
       </div>
+      {/* só cobra quando a peça está pronta ou já saiu */}
+      {(card.status === "pronto" || card.status === "entregue") && card.falta > 0 && (
+        <p className="mt-1 text-right text-[11px] font-semibold text-amber-800">falta receber {reais(card.falta)}</p>
+      )}
       {children}
     </div>
   );

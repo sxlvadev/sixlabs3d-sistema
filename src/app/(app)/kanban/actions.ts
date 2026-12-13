@@ -9,6 +9,8 @@ export async function moverPedido(id: string, status: string): Promise<{ erro?: 
   const supabase = await createClient();
   const { error } = await supabase.rpc("mudar_status_pedido", { p_pedido: id, p_status: status });
   if (error) return { erro: "Não foi possível mover o pedido." };
+  revalidatePath("/");
+  revalidatePath("/fila");
   revalidatePath("/kanban");
   revalidatePath("/pedidos");
   revalidatePath("/filamentos");

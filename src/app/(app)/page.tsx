@@ -4,6 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { lerConfiguracoes } from "@/lib/dados";
 import { reais } from "@/lib/format";
 import { estaAtrasado, formatarData, hojeISO, infoStatus, somarDias, totaisPedido } from "./pedidos/tipos";
+import { aReceber, lerPagos } from "./pedidos/pagamentos";
+import { lerFila } from "./fila/dados";
+import { formatarTempo } from "@/lib/custos";
 import { nomeFilamento } from "./filamentos/tipos";
 import CardImpressora from "@/components/CardImpressora";
 
@@ -26,14 +29,15 @@ async function Painel() {
   const inicioMes = hoje.slice(0, 8) + "01";
   const fimSemana = somarDias(hoje, 7);
 
-  const [{ data: pedidos }, { data: filamentos }, config] = await Promise.all([
+  const [{ data: pedidos }, { data: filamentos }, config, pagos] = await Promise.all([
     supabase
       .from("pedidos")
-      .select("id, numero, status, data_entrega, entregue_em, desconto, clientes(nome), pedido_itens(quantidade, preco_unitario, custo_unitario)")
-      .or(`status.neq.entregue,entregue_em.gte.${inicioMes}`),
+      .select("id, numero, status, data_entrega, entregue_em, desconto, clientes(nome), pedido_itens(quantidade, preco_unitario, custo_unitario)"),
     supabase.from("filamentos").select("id, material, cor, marca, gramas_restantes").eq("ativo", true).order("gramas_restantes"),
     lerConfiguracoes(),
+    lerPagos(supabase),
   ]);
+  const fila = (await lerFila(supabase, Number(config.horas_impressao_dia) || 12, hoje)) ?? [];
 
   const lista = ((pedidos ?? []) as unknown as Linha[]).map((p) => ({
     ...p,
@@ -56,15 +60,26 @@ async function Painel() {
     .sort(porData);
   const orcamentos = lista.filter((p) => p.status === "orcamento").length;
 
+  // inclui entregues de qualquer mês: dívida não some quando o mês vira
+  const faltas = pagos ? lista.map((p) => aReceber({ status: p.status, total: p.totais.total }, pagos.get(p.id) ?? 0)).filter((v) => v > 0) : [];
+  const foraDoPrazo = fila.filter((p) => p.naoDaTempo).length;
+
   const minimo = Number(config.estoque_minimo_g) || 200;
   const baixos = (filamentos ?? []).filter((f) => Number(f.gramas_restantes) < minimo);
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-linha bg-linha gap-px md:grid-cols-4">
+      <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-linha bg-linha gap-px md:grid-cols-3">
         <Numero titulo={`Faturamento de ${MESES[Number(hoje.slice(5, 7)) - 1]}`} valor={reais(faturamento)} detalhe={`${doMes.length} entregue(s)`} destaque href="/relatorio" />
         <Numero titulo="Lucro do mês" valor={reais(lucro)} detalhe={faturamento > 0 ? `${Math.round((lucro / faturamento) * 100)}% do faturado` : "—"} />
         <Numero titulo="Em andamento" valor={reais(emAndamento)} detalhe={`${abertos.length} pedido(s) aprovados`} />
+        <Numero titulo="A receber" valor={pagos ? reais(faltas.reduce((s, v) => s + v, 0)) : "—"} detalhe={`${faltas.length} pedido(s)`} href="/pedidos?filtro=areceber" />
+        <Numero
+          titulo="Fila de impressão"
+          valor={formatarTempo(fila.reduce((s, p) => s + p.minutos, 0))}
+          detalhe={!fila.length ? "nada na fila" : foraDoPrazo ? `${foraDoPrazo} fora do prazo` : `até ${formatarData(fila[fila.length - 1].pronto)}`}
+          href="/fila"
+        />
         <Numero titulo="Orçamentos abertos" valor={String(orcamentos)} detalhe="aguardando resposta" href="/pedidos" />
       </div>
 

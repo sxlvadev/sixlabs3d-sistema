@@ -18,7 +18,10 @@ CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pag
 ## Regras de negócio
 - Preço: sempre mostrar **preço estimado** (custo × (1 + margem)) e permitir **preço manual** que sobrescreve. Lucro real usa o preço efetivo (manual ?? estimado).
 - Custo por peça: filamento (g/1000 × preço/kg) + energia (h × W/1000 × tarifa) + desgaste (h × R$/h) + acabamento (h × R$/h), tudo × (1 + margem de falha). Funções puras em `src/lib/custos.ts`. Parâmetros na tabela `configuracoes` (linha única).
-- Itens de pedido copiam peso/tempo/preço/custo do catálogo no momento (pedidos antigos não mudam).
+- Não há catálogo: cada peça é única e nasce no pedido. O item guarda peso/tempo/preço/custo do momento (pedidos antigos não mudam). A tabela `produtos` ficou no banco só como histórico; o bucket `produtos` guarda as fotos dos itens.
+- Pagamentos: tabela `pagamentos` (gravam na hora, fora do `salvar_pedido`). Do "Aprovado" em diante o que falta é "a receber", inclusive já entregue; contas em `pedidos/pagamentos.ts`.
+- Fila de impressão (`/fila`): pedidos aprovados e produzindo; ordem e previsão em `fila/previsao.ts`, com `configuracoes.horas_impressao_dia`.
+- Foto e link do modelo (`foto_url`, `link_modelo`) são internos do item: não vão para o PDF. Link sempre passa por `linkSeguro`.
 - Estoque de filamento só muda via RPC `ajustar_filamento(p_filamento, p_gramas, p_motivo, p_pedido)`, que grava em `movimentacoes_filamento`. Nunca dar update direto em `gramas_restantes`.
 - Baixa de filamento automática quando o pedido entra em "Pronto", uma vez só (flag `baixa_estoque_feita`).
 - Kanban: Orçamento → Aprovado → Produzindo → Acabamento → Pronto → Entregue. Destacar atrasados.
@@ -34,8 +37,8 @@ CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pag
 - Hooks de URL (`usePathname`, etc.) em Client Components também precisam de `<Suspense>` (ver `components/Menu.tsx`).
 - Páginas dinâmicas: tipar `params: Promise<{ id: string }>` direto (o `PageProps<...>` depende de tipos gerados).
 - CRUD padrão: lista (client, filtro local) + `novo/` + `[id]/` com o mesmo Form; telefone/CNPJ guardados só com dígitos (`lib/format.ts`).
-- Custo: usar sempre `calcularCusto`/`precoKgPara`/`precoEfetivo` de `lib/custos.ts` (preço/kg = rolo escolhido ou média dos rolos ativos do material). Preço estimado arredonda para cima em R$ 0,50. Leitura de config/filamentos em `lib/dados.ts`.
-- Fotos: upload direto do navegador para o bucket público `produtos` (reduz para 1200px WebP antes), via `lib/supabase/client.ts`.
+- Custo: usar sempre `calcularCusto`/`precoKgPara`/`precoKgItem` de `lib/custos.ts` (preço/kg = rolo escolhido ou média dos rolos ativos do material). Preço estimado arredonda para cima em R$ 0,50. Leitura de config/filamentos em `lib/dados.ts`.
+- Fotos: upload direto do navegador para o bucket público `produtos` (reduz para 1200px WebP antes), via `enviarFoto` (`lib/foto.ts`).
 - Pedidos: salvar sempre via RPC `salvar_pedido(p_pedido jsonb, p_itens jsonb)` (transação; reescreve os itens). Totais/atraso/datas em `pedidos/tipos.ts` (`totaisPedido`, `estaAtrasado`, `hojeISO` no fuso America/Fortaleza).
 - Status de pedido muda só via RPC `mudar_status_pedido(p_pedido, p_status)` (Kanban e formulário); ela chama `baixar_filamento_pedido`, que desconta uma vez (flag). Editar itens depois da baixa não desconta de novo.
 - PDF do orçamento: route handler `pedidos/[id]/orcamento/route.ts` + `@react-pdf/renderer` (`Documento.tsx`, fonte Montserrat em `assets/fontes/`, logo PNG, inclui observações do pedido).

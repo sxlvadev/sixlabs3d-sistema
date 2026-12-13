@@ -2,15 +2,18 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { ListaPedidos, type LinhaPedido } from "./ListaPedidos";
+import { aReceber, lerPagos } from "./pagamentos";
 import { diaDe, hojeISO, totaisPedido } from "./tipos";
 
-async function Carregar() {
+async function Carregar({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
+  const { filtro } = await searchParams;
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const pedidos = supabase
     .from("pedidos")
     .select("id, numero, status, canal, data_entrega, desconto, created_at, clientes(nome), pedido_itens(quantidade, preco_unitario, custo_unitario)")
     .order("data_entrega", { ascending: true, nullsFirst: false })
     .order("numero", { ascending: false });
+  const [{ data, error }, pagos] = await Promise.all([pedidos, lerPagos(supabase)]);
   if (error) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar pedidos.</p>;
 
   const linhas: LinhaPedido[] = (data ?? []).map((p) => {
@@ -31,14 +34,15 @@ async function Carregar() {
       criado: diaDe(p.created_at),
       total: t.total,
       lucro: t.lucro,
+      falta: pagos ? aReceber({ status: p.status, total: t.total }, pagos.get(p.id) ?? 0) : null,
       qtdItens: itens.reduce((s, i) => s + i.quantidade, 0),
     };
   });
 
-  return <ListaPedidos pedidos={linhas} hoje={hojeISO()} />;
+  return <ListaPedidos pedidos={linhas} hoje={hojeISO()} filtroInicial={filtro === "areceber" ? filtro : undefined} />;
 }
 
-export default function PedidosPage() {
+export default function PedidosPage({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-4 flex items-center justify-between">
@@ -48,7 +52,7 @@ export default function PedidosPage() {
         </Link>
       </div>
       <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
-        <Carregar />
+        <Carregar searchParams={searchParams} />
       </Suspense>
     </div>
   );

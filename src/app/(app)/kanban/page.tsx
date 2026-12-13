@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { descreverCores, diaDe, hojeISO, somarDias, totaisPedido } from "../pedidos/tipos";
+import { faltaReceber, lerPagos } from "../pedidos/pagamentos";
 import { Quadro, type CardPedido } from "./Quadro";
 
 type LinhaKanban = {
@@ -46,7 +47,7 @@ async function Carregar() {
   let { data, error } = await buscar(`${basicas}, cores, variacoes`);
   // banco sem as migrações de cores (0007/0009): mostra sem as cores
   if (error) ({ data, error } = await buscar(basicas));
-  const { data: rolos } = await supabase.from("filamentos").select("id, cor");
+  const [{ data: rolos }, pagos] = await Promise.all([supabase.from("filamentos").select("id, cor"), lerPagos(supabase)]);
   const corDe = new Map((rolos ?? []).map((r) => [r.id, r.cor as string]));
   if (error) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar pedidos.</p>;
 
@@ -66,6 +67,7 @@ async function Carregar() {
       data_entrega: p.data_entrega,
       criado: diaDe(p.created_at),
       total: t.total,
+      falta: pagos ? faltaReceber(t.total, pagos.get(p.id) ?? 0) : 0,
       resumo: itens
         .map((i) => {
           const cores = descreverCores(i, (fid) => corDe.get(fid));

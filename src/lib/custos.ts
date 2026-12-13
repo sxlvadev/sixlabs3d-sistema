@@ -54,15 +54,6 @@ export function calcularCusto(e: EntradaCusto, p: ParamsCusto): DetalheCusto {
   };
 }
 
-/** Preço efetivo: manual, se houver; senão o estimado */
-export const precoEfetivo = (manual: number | null | undefined, estimado: number) =>
-  manual != null ? manual : estimado;
-
-export const lucro = (preco: number, custo: number) => ({
-  valor: arred(preco - custo),
-  margemPct: preco > 0 ? Math.round(((preco - custo) / preco) * 100) : 0,
-});
-
 /** Preço/kg para o custo: o rolo escolhido, senão a média dos rolos ativos do mesmo material */
 export function precoKgPara(
   material: string,

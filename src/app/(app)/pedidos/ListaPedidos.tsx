@@ -16,15 +16,18 @@ export type LinhaPedido = {
   criado: string;
   total: number;
   lucro: number;
+  /** quanto falta receber; null se os pagamentos ainda não existem no banco */
+  falta: number | null;
   qtdItens: number;
 };
 
-export function ListaPedidos({ pedidos, hoje }: { pedidos: LinhaPedido[]; hoje: string }) {
+export function ListaPedidos({ pedidos, hoje, filtroInicial = "abertos" }: { pedidos: LinhaPedido[]; hoje: string; filtroInicial?: string }) {
   // padrão: tudo que ainda não foi entregue
-  const [filtro, setFiltro] = useState<string>("abertos");
+  const [filtro, setFiltro] = useState(filtroInicial);
   const visiveis = pedidos.filter((p) =>
-    filtro === "abertos" ? p.status !== "entregue" : filtro === "atrasados" ? estaAtrasado(p, hoje) : filtro === "todos" || p.status === filtro,
+    filtro === "abertos" ? p.status !== "entregue" : filtro === "atrasados" ? estaAtrasado(p, hoje) : filtro === "areceber" ? !!p.falta : filtro === "todos" || p.status === filtro,
   );
+  const devendo = pedidos.filter((p) => p.falta);
   const atrasados = pedidos.filter((p) => estaAtrasado(p, hoje)).length;
 
   return (
@@ -36,6 +39,11 @@ export function ListaPedidos({ pedidos, hoje }: { pedidos: LinhaPedido[]; hoje: 
             Atrasados ({atrasados})
           </Chip>
         )}
+        {(devendo.length > 0 || filtro === "areceber") && (
+          <Chip ativo={filtro === "areceber"} onClick={() => setFiltro("areceber")}>
+            A receber ({devendo.length})
+          </Chip>
+        )}
         {STATUS.map((s) => (
           <Chip key={s.valor} ativo={filtro === s.valor} onClick={() => setFiltro(s.valor)}>
             {s.rotulo}
@@ -43,6 +51,12 @@ export function ListaPedidos({ pedidos, hoje }: { pedidos: LinhaPedido[]; hoje: 
         ))}
         <Chip ativo={filtro === "todos"} onClick={() => setFiltro("todos")}>Todos</Chip>
       </div>
+
+      {filtro === "areceber" && devendo.length > 0 && (
+        <p className="text-sm text-cinza/70">
+          Falta receber <b className="text-cinza">{reais(devendo.reduce((s, p) => s + (p.falta ?? 0), 0))}</b> de pedidos aprovados ou entregues.
+        </p>
+      )}
 
       {visiveis.length === 0 && (
         <p className="rounded-lg bg-superficie p-8 text-center text-sm text-cinza/60 border border-linha">
@@ -74,6 +88,9 @@ export function ListaPedidos({ pedidos, hoje }: { pedidos: LinhaPedido[]; hoje: 
                         {atrasado && " · atrasado"}
                       </span>
                     </span>
+                    {p.status !== "orcamento" && p.falta != null && (
+                      <span className={`block text-xs font-semibold ${p.falta ? "text-amber-800" : "text-green-700"}`}>{p.falta ? `Falta receber ${reais(p.falta)}` : "Pago"}</span>
+                    )}
                     {p.status === "orcamento" && <span className="block text-xs text-cinza/50">criado {haDias(diasEntre(p.criado, hoje))}</span>}
                   </span>
                   <span className="shrink-0 text-right whitespace-nowrap">
