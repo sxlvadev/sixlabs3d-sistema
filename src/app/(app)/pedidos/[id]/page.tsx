@@ -27,6 +27,8 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
     descricao: i.descricao,
     quantidade: i.quantidade,
     preco_unitario: Number(i.preco_unitario),
+    // itens de antes da migração 0013 têm preço digitado: tratados como manuais
+    preco_manual: i.preco_manual ?? true,
     peso_g: Number(i.peso_g),
     tempo_min: i.tempo_min,
     tempo_acabamento_min: i.tempo_acabamento_min,

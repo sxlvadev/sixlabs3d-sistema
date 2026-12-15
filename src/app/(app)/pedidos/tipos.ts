@@ -38,6 +38,8 @@ export type ItemPedido = {
   descricao: string;
   quantidade: number;
   preco_unitario: number;
+  /** false = preço automático (segue o custo e a margem); true = o dono digitou o preço */
+  preco_manual: boolean;
   peso_g: number;
   tempo_min: number;
   tempo_acabamento_min: number;
@@ -77,6 +79,10 @@ export function linkSeguro(texto: string | null | undefined) {
     return null;
   }
 }
+
+/** Nome para comparar: sem acento, minúsculo, espaços simples */
+export const chaveNome = (t: string) =>
+  t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Data de hoje em São Luís (YYYY-MM-DD) */
 export const hojeISO = () =>

@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { soDigitos } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { dadosFormPedido } from "../dados";
-import { CANAIS, hojeISO, linkSeguro, type ItemPedido, type Pedido } from "../tipos";
+import { lerTempo } from "@/lib/tempo";
+import { CANAIS, STATUS, chaveNome, hojeISO, linkSeguro, type ItemPedido, type Pedido } from "../tipos";
 
 // Qualquer serviço compatível com a API da OpenAI (padrão: Google Gemini).
 // Trocar de serviço = trocar as variáveis IA_URL, IA_MODELO e GEMINI_API_KEY/IA_API_KEY. Chave só no servidor.
@@ -23,11 +24,17 @@ type Argumentos = {
   data_entrega: string | null;
   desconto: number;
   observacoes: string;
+  status?: string | null;
+  pagamento_informado?: number | null;
   itens: {
     descricao: string;
     quantidade: number;
     preco_unitario: number | null;
     link_modelo?: string | null;
+    peso_g?: number | null;
+    pesos_cores?: number[] | null;
+    tempo_impressao?: string | null;
+    tempo_acabamento?: string | null;
     cores?: string[] | null;
     variacoes?: { quantidade: number; cores: string[] }[] | null;
   }[];
@@ -42,7 +49,7 @@ const ferramenta = {
   type: "function",
   function: {
     name: "montar_pedido",
-    description: "Entrega o pedido pronto para o dono conferir no formulário. Só chame quando tiver os itens (cliente é opcional).",
+    description: "Entrega o pedido pronto para o dono conferir no formulário. Chame assim que houver pelo menos um item, com tudo o que foi dito.",
     parameters: {
       type: "object",
       properties: {
@@ -52,7 +59,9 @@ const ferramenta = {
         canal: { type: "string", enum: CANAIS.map((c) => c.valor) },
         data_entrega: { type: ["string", "null"], description: "YYYY-MM-DD" },
         desconto: { type: "number", description: "desconto em R$ sobre o total (converta % em reais)" },
-        observacoes: { type: "string", description: "cores, personalização, endereço etc." },
+        observacoes: { type: "string", description: "personalização, endereço, embalagem; sai no PDF do cliente" },
+        status: { type: "string", enum: STATUS.slice(0, 3).map((s) => s.valor), description: "orcamento, a não ser que o cliente já tenha fechado (aprovado) ou já esteja imprimindo (produzindo)" },
+        pagamento_informado: { type: ["number", "null"], description: "quanto o cliente já pagou em R$, se o dono disse" },
         itens: {
           type: "array",
           items: {
@@ -60,8 +69,12 @@ const ferramenta = {
             properties: {
               descricao: { type: "string" },
               quantidade: { type: "integer", minimum: 1 },
-              preco_unitario: { type: ["number", "null"], description: "só se o dono disse um preço; senão null" },
+              preco_unitario: { type: ["number", "null"], description: "só se o dono disse um preço; senão null (o sistema calcula pelo peso e tempo)" },
               link_modelo: { type: ["string", "null"], description: "link do modelo 3D (MakerWorld, Printables...), se o dono mandou" },
+              peso_g: { type: ["number", "null"], description: "gramas de filamento POR PEÇA, se ele disse" },
+              pesos_cores: { type: ["array", "null"], items: { type: "number" }, description: "gramas POR PEÇA de cada cor, na ordem das cores/partes, se ele disse" },
+              tempo_impressao: { type: ["string", "null"], description: "tempo de impressão POR PEÇA como ele disse (ex.: 1h21, 1,21, 81min)" },
+              tempo_acabamento: { type: ["string", "null"], description: "tempo de acabamento POR PEÇA (lixar, pintar, montar), se ele disse" },
               cores: {
                 type: ["array", "null"],
                 items: { type: "string" },
@@ -102,20 +115,24 @@ export async function conversarAssistente(mensagens: Mensagem[]): Promise<Respos
   const sistema = `Você é o assistente de pedidos da SixLabs3D (impressão 3D em São Luís-MA). Fala com o dono, em português, de forma curta e direta.
 Objetivo: montar um pedido a partir do que ele disser e chamar a ferramenta montar_pedido.
 Regras:
-- Use SÓ os códigos (C1, F1...) das listas abaixo. Combine por aproximação (sem acento, palavras parciais). Se só um casa, use-o sem perguntar. Se mais de um casa, pergunte qual.
-- Cliente fora do cadastro: cliente null, cliente_texto com o nome e cliente_whatsapp se ele disse (o sistema cadastra o cliente sozinho). Antes, confira se não é um cliente do cadastro com nome parecido.
-- Cada peça é única: pergunte o preço se ele não disse.
+- Entenda de PRIMEIRA. Leia a mensagem inteira (pode ser um texto colado do WhatsApp) e preencha TODOS os campos que dá para tirar dela: cliente, WhatsApp, canal, entrega, status, desconto, observações e, em cada item, quantidade, cores, peso, tempos, preço e link.
+- Tendo pelo menos um item, chame a ferramenta NA HORA, sem confirmar e sem perguntar o que faltou: o que não foi dito fica com o padrão e o dono completa no formulário.
+- Só responda em texto (sem chamar a ferramenta) se não houver nenhum item, ou se um nome de cliente casar com mais de um cadastro. Pergunte uma vez, curto.
+- NUNCA pergunte de novo algo que já está na conversa. Junte tudo o que foi dito em todas as mensagens.
+- Use SÓ os códigos (C1, F1...) das listas abaixo. Combine por aproximação (sem acento, maiúsculas, palavras parciais, apelidos).
+- Cliente fora do cadastro: cliente null, cliente_texto com o nome e cliente_whatsapp se ele disse (o sistema cadastra). Antes, confira se não é um cliente do cadastro com nome parecido.
+- Preço: só se ele disser (por peça; se disser o total do item, divida pela quantidade). Senão preco_unitario null: o sistema calcula pelo peso e tempo. NÃO pergunte preço.
+- Peso e tempo são POR PEÇA. "16g", "1h21", "1,21", "81 min", "50 minutos de impressão". Se ele disser o total de uma mesa com várias peças, divida pela quantidade. Acabamento = lixar, pintar, montar, colar.
+- Status: "orcamento" se é só um orçamento ou não está claro; "aprovado" se o cliente já fechou/confirmou/pagou; "produzindo" se ele disse que já está imprimindo.
+- Pagamento dito ("pagou 50 de sinal", "já pagou tudo"): coloque em pagamento_informado (valor em R$). Não ponha nas observações.
 - Link de modelo 3D vai em link_modelo do item, NUNCA nas observações (elas saem no PDF do cliente).
-- Datas relativas ("sexta", "semana que vem") viram YYYY-MM-DD a partir de hoje. Sem data: hoje + ${d.params.prazo_padrao_dias ?? 7} dias.
-- Canal padrão: whatsapp. Desconto em %: converta para reais usando os preços.
-- O que o pedido precisa: itens com quantidade (obrigatório), cliente, prazo de entrega, canal, desconto e observações (cores, personalização, endereço).
-- Se a primeira mensagem não trouxer os itens, pergunte por eles. Depois dos itens, se faltar cliente ou prazo, pergunte UMA vez numa única mensagem curta listando o que falta (ex.: "Pra quem é e pra quando?"). Se ele disser que não tem ou mandar seguir, use os padrões (sem cliente, prazo padrão).
-- Tendo itens e já tendo perguntado o que faltava, chame a ferramenta sem pedir confirmação.
-- Nunca invente preços: sem preço dito, preco_unitario null.
-- Cores: use SÓ os códigos de rolo (F1, F2...) da lista de filamentos, combinando pelo nome da cor (e marca, se ele disser). Se a cor não existe na lista, não invente: deixe de fora e coloque a cor nas observações.
-  • Todas as peças com as mesmas cores: "cores" (primeira = cor principal da peça), variacoes null.
-  • Peças iguais em cores diferentes (ex.: "3 guitarras, 1 amarela com branco e 2 pretas com dourado"): "variacoes" com a quantidade e as cores de cada uma, na mesma ordem de partes (ex.: [corpo, detalhe]); "cores" null. A quantidade do item é a soma.
-  • Sem cor dita: cores e variacoes null. NÃO pergunte o peso de cada cor: o dono preenche no formulário.
+- Observações: personalização (nomes, frases), endereço, embalagem e detalhes para o cliente. Não repita ali o que já foi para outros campos.
+- Datas relativas ("sexta", "dia 20", "semana que vem") viram YYYY-MM-DD a partir de hoje. Sem data: hoje + ${d.params.prazo_padrao_dias ?? 7} dias.
+- Canal: o que ele disser; padrão whatsapp. Desconto em %: converta para reais (com preço dito) ou deixe 0 e coloque "desconto de X%" nas observações.
+- Cores: use SÓ os códigos de rolo (F1, F2...) da lista de filamentos, combinando pelo nome da cor (e material/marca, se ele disser). Cor que não existe na lista: não invente, coloque nas observações.
+  • Todas as peças com as mesmas cores: "cores" (primeira = cor principal da peça) e, se ele disse, "pesos_cores" com os gramas por peça de cada uma, na mesma ordem.
+  • Peças iguais em cores diferentes (ex.: "3 guitarras, 1 amarela com branco e 2 pretas com dourado"): "variacoes" com a quantidade e as cores de cada uma, na mesma ordem de partes (ex.: [corpo, detalhe]); "cores" null. A quantidade do item é a soma. "pesos_cores" segue a ordem das partes.
+  • Sem cor dita: cores e variacoes null.
 Hoje: ${hoje} (${diaSemana}).
 Canais: ${CANAIS.map((c) => c.valor).join(", ")}.
 Clientes (código | nome):
@@ -178,8 +195,7 @@ ${rolosAtivos.map((f, i) => `F${i + 1} | ${f.material} ${f.cor}${f.marca ? ` · 
   const nomeNovo = String(a.cliente_texto ?? "").trim().slice(0, 120);
   if (!cliente && nomeNovo) {
     // mesmo nome já cadastrado (sem diferenciar maiúsculas/acentos)? usa ele em vez de duplicar
-    const chave = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
-    cliente = d.clientes.find((c) => chave(c.nome) === chave(nomeNovo));
+    cliente = d.clientes.find((c) => chaveNome(c.nome) === chaveNome(nomeNovo));
     if (!cliente) {
       const zap = soDigitos(String(a.cliente_whatsapp ?? ""));
       const supabase = await createClient();
@@ -198,15 +214,25 @@ ${rolosAtivos.map((f, i) => `F${i + 1} | ${f.material} ${f.cor}${f.marca ? ` · 
     }
   }
 
-  // cores ditas pelo dono (códigos F1...) -> rolos; pesos das cores extras ficam para o formulário
+  // cores ditas pelo dono (códigos F1...) -> rolos; pesos de cada cor se ele disse
   const rolo = (cod: string) => pelo(rolosAtivos, "F", cod)?.id ?? null;
-  const comCores = (item: ItemPedido, i: Argumentos["itens"][number]): ItemPedido => {
+  const gramas = (v: unknown) => Math.max(0, Math.round((Number(v) || 0) * 10) / 10);
+  const comCores = (base: ItemPedido, i: Argumentos["itens"][number]): ItemPedido => {
+    const item = comCoresSemPeso(base, i);
+    const pesos = (i.pesos_cores ?? []).map(gramas);
+    // pesos por cor: a cor 1 fica com o primeiro, as extras com os seguintes; total = soma
+    if (pesos.length > 1 && pesos.length === item.cores.length + 1 && pesos.every((g) => g > 0)) {
+      return { ...item, peso_g: pesos.reduce((s, g) => s + g, 0), cores: item.cores.map((c, k) => ({ ...c, peso_g: pesos[k + 1] })) };
+    }
+    if (item.cores.length) avisos.push(`"${item.descricao}": preencha o peso de cada cor.`);
+    return item;
+  };
+  const comCoresSemPeso = (item: ItemPedido, i: Argumentos["itens"][number]): ItemPedido => {
     const vars = (i.variacoes ?? [])
       .map((v) => ({ quantidade: Math.max(0, Math.round(Number(v.quantidade) || 0)), ids: (v.cores ?? []).map(rolo) }))
       .filter((v) => v.quantidade > 0 && v.ids.some(Boolean));
     if (vars.length > 1) {
       const partes = Math.max(...vars.map((v) => v.ids.length));
-      if (partes > 1) avisos.push(`"${item.descricao}": preencha o peso de cada cor.`);
       return {
         ...item,
         quantidade: vars.reduce((s, v) => s + v.quantidade, 0),
@@ -217,7 +243,6 @@ ${rolosAtivos.map((f, i) => `F${i + 1} | ${f.material} ${f.cor}${f.marca ? ` · 
     }
     const ids = (vars.length === 1 ? vars[0].ids : (i.cores ?? []).map(rolo)).filter(Boolean) as string[];
     if (!ids.length) return item;
-    if (ids.length > 1) avisos.push(`"${item.descricao}": preencha o peso de cada cor.`);
     return { ...item, filamento_id: ids[0], cores: ids.slice(1).map((id) => ({ filamento_id: id, peso_g: 0 })) };
   };
 
@@ -226,20 +251,26 @@ ${rolosAtivos.map((f, i) => `F${i + 1} | ${f.material} ${f.cor}${f.marca ? ` · 
     const precoDito = i.preco_unitario == null ? null : Math.max(0, Number(i.preco_unitario) || 0);
     const descricao = String(i.descricao ?? "").trim();
     if (!descricao) return [];
-    if (precoDito == null) avisos.push(`"${descricao}" está sem preço: preencha o R$/un.`);
-    return [comCores({ chave: `a${n}`, produto_id: null, descricao, quantidade, preco_unitario: precoDito ?? 0, peso_g: 0, tempo_min: 0, tempo_acabamento_min: 0, filamento_id: null, cores: [], purga_g: 0, variacoes: [], foto_url: null, link_modelo: linkSeguro(i.link_modelo), custo_unitario: 0 }, i)];
+    const peso = gramas(i.peso_g ?? (i.pesos_cores ?? []).reduce((s, g) => s + gramas(g), 0));
+    const tempo = lerTempo(String(i.tempo_impressao ?? "")) ?? 0;
+    const acabamento = lerTempo(String(i.tempo_acabamento ?? "")) ?? 0;
+    const falta = [!peso && "peso", !tempo && "tempo"].filter(Boolean).join(" e ");
+    if (falta) avisos.push(`"${descricao}": preencha ${falta}${precoDito == null ? " para o preço ser calculado" : ""}.`);
+    return [comCores({ chave: `a${n}`, produto_id: null, descricao, quantidade, preco_unitario: precoDito ?? 0, preco_manual: precoDito != null, peso_g: peso, tempo_min: tempo, tempo_acabamento_min: acabamento, filamento_id: null, cores: [], purga_g: 0, variacoes: [], foto_url: null, link_modelo: linkSeguro(i.link_modelo), custo_unitario: 0 }, i)];
   });
 
   const pedido: Pedido = {
     id: "",
     numero: 0,
     cliente_id: cliente?.id ?? null,
-    status: "orcamento",
+    status: STATUS.slice(0, 3).find((s) => s.valor === a.status)?.valor ?? "orcamento",
     canal: (CANAIS.find((c) => c.valor === a.canal)?.valor ?? "whatsapp"),
     data_entrega: /^\d{4}-\d{2}-\d{2}$/.test(a.data_entrega ?? "") ? a.data_entrega : null,
     observacoes: String(a.observacoes ?? ""),
     desconto: Math.max(0, Number(a.desconto) || 0),
     baixa_estoque_feita: false,
   };
+  const pago = Math.max(0, Number(a.pagamento_informado) || 0);
+  if (pago > 0) avisos.push(`Cliente já pagou R$ ${pago.toFixed(2).replace(".", ",")}: depois de salvar, registre em Pagamento.`);
   return { rascunho: { pedido, itens, avisos } };
 }

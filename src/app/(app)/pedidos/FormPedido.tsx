@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { calcularCusto, formatarTempo, precoKgItem, type ParamsCusto } from "@/lib/custos";
+import { calcularCusto, formatarTempo, precoKgItem, precoSugerido, type ParamsCusto } from "@/lib/custos";
 import type { FilamentoResumo } from "@/lib/dados";
 import { reais } from "@/lib/format";
 import { CampoTempo } from "@/components/CampoTempo";
 import { salvarPedido } from "./actions";
 import { Modelo } from "./Modelo";
+import { CampoCliente } from "./CampoCliente";
 import { CANAIS, STATUS, descreverCores, gramasPorRolo, totaisPedido, type CorExtra, type ItemPedido, type Pedido, type Variacao } from "./tipos";
 
 const campo =
@@ -40,7 +41,6 @@ export function FormPedido({
   entregaPadrao: string;
 }) {
   const [estado, acao, salvando] = useActionState(salvarPedido, {});
-  const [itens, setItens] = useState<ItemPedido[]>((itensIniciais ?? []).map((i) => ({ ...i, cores: i.cores ?? [], purga_g: i.purga_g ?? 0, variacoes: i.variacoes ?? [] })));
   const [desconto, setDesconto] = useState(String(pedido?.desconto || ""));
   const [abrirAvulso, setAbrirAvulso] = useState(false);
   const rolos = filamentos.filter((f) => f.ativo);
@@ -62,6 +62,18 @@ export function FormPedido({
     return Math.round((soma / q) * 100) / 100;
   };
 
+  // itens ainda não salvos (do assistente) chegam sem custo: calcula aqui, e o preço automático junto
+  const [itens, setItens] = useState<ItemPedido[]>(() =>
+    (itensIniciais ?? []).map((i) => {
+      const item = { ...i, cores: i.cores ?? [], purga_g: i.purga_g ?? 0, variacoes: i.variacoes ?? [] };
+      if (pedido?.id) return item;
+      const custo_unitario = custoItem(item);
+      return { ...item, custo_unitario, preco_unitario: item.preco_manual ? item.preco_unitario : precoSugerido(custo_unitario, params.margem_lucro_padrao_pct) };
+    }),
+  );
+
+  const sugerido = (custo: number) => precoSugerido(custo, params.margem_lucro_padrao_pct);
+
   function atualizar(chave: string, mudanca: Partial<ItemPedido>) {
     setItens((xs) =>
       xs.map((i) => {
@@ -76,6 +88,8 @@ export function FormPedido({
         if (["filamento_id", "cores", "purga_g", "variacoes", "peso_g", "tempo_min", "tempo_acabamento_min"].some((k) => k in mudanca)) {
           novo.custo_unitario = custoItem(novo);
         }
+        // preço automático acompanha o custo até o dono digitar um preço
+        if (!novo.preco_manual) novo.preco_unitario = sugerido(novo.custo_unitario);
         return novo;
       }),
     );
@@ -101,24 +115,17 @@ export function FormPedido({
       <input type="hidden" name="itens" value={JSON.stringify(itens)} />
 
       <section className="space-y-4 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
-        <label className="block text-sm font-medium">
+        <div className="block text-sm font-medium">
           Cliente <span className="font-normal text-cinza/50">(opcional)</span>
-          <div className="flex gap-2">
-            <select name="cliente_id" defaultValue={pedido?.cliente_id ?? ""} className={campo}>
-              <option value="">
-                Sem cliente
-              </option>
-              {clientes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nome}
-                </option>
-              ))}
-            </select>
-            <Link href="/clientes/novo" className="mt-1 flex items-center rounded-lg bg-roxo-claro px-3 text-sm font-medium whitespace-nowrap text-roxo">
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <CampoCliente clientes={clientes} inicial={pedido?.cliente_id ?? null} className={campo} />
+            </div>
+            <Link href="/clientes/novo" className="mt-1 flex min-h-11 items-center rounded-lg bg-roxo-claro px-3 text-sm font-medium whitespace-nowrap text-roxo">
               + Novo
             </Link>
           </div>
-        </label>
+        </div>
 
         <fieldset>
           <legend className="text-sm font-medium">Canal de origem</legend>
@@ -208,11 +215,27 @@ export function FormPedido({
                     min="0"
                     inputMode="decimal"
                     value={i.preco_unitario}
-                    onChange={(e) => atualizar(i.chave, { preco_unitario: n(e.target.value) })}
-                    className={pequeno}
+                    onChange={(e) => atualizar(i.chave, { preco_unitario: n(e.target.value), preco_manual: true })}
+                    className={`${pequeno} ${i.preco_manual ? "" : "text-roxo"}`}
                   />
                 </label>
               </div>
+              <p className="mt-1 flex flex-wrap items-center justify-end gap-x-2 text-right text-[11px] text-cinza/60">
+                {i.preco_manual ? (
+                  <>
+                    <span>
+                      Preço manual · automático seria <b>{reais(sugerido(i.custo_unitario))}</b>
+                    </span>
+                    <button type="button" onClick={() => atualizar(i.chave, { preco_manual: false })} className="min-h-9 font-semibold text-roxo">
+                      Usar automático
+                    </button>
+                  </>
+                ) : i.custo_unitario > 0 ? (
+                  <span className="py-0.5">Automático: custo + {params.margem_lucro_padrao_pct}% · digite para mudar</span>
+                ) : (
+                  <span className="py-0.5 font-semibold text-amber-800">Preencha peso e tempo para calcular o preço</span>
+                )}
+              </p>
 
               <Modelo item={i} onMudar={(m) => atualizar(i.chave, m)} />
 
@@ -388,7 +411,7 @@ function ItemAvulso({
         <span className="text-cinza/70">
           Custo {reais(c.total)} · estimado <b className="text-roxo">{reais(c.precoEstimado)}</b>
         </span>
-        <input type="number" step="0.01" min="0" inputMode="decimal" value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="Preço manual" className={`${pequeno} sm:ml-auto sm:w-32`} />
+        <input type="number" step="0.01" min="0" inputMode="decimal" value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="Preço manual" aria-label="Preço manual (deixe vazio para o automático)" className={`${pequeno} sm:ml-auto sm:w-32`} />
       </div>
       <div className="flex gap-2">
         <button
@@ -400,6 +423,7 @@ function ItemAvulso({
               descricao: descricao.trim(),
               quantidade: 1,
               preco_unitario: preco.trim() ? n(preco) : c.precoEstimado,
+              preco_manual: !!preco.trim(),
               ...base,
               custo_unitario: c.total,
             })

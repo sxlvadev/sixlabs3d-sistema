@@ -30,6 +30,10 @@ export type DetalheCusto = {
 
 const arred = (v: number) => Math.round(v * 100) / 100;
 
+/** Preço sugerido de uma peça: custo × (1 + margem), arredondado para cima nos 50 centavos */
+export const precoSugerido = (custo: number, margemPct: number) =>
+  Math.max(0, Math.ceil(custo * (1 + margemPct / 100) * 2 - 1e-9) / 2);
+
 /** Custo de UMA peça, conforme a fórmula do CLAUDE.md */
 export function calcularCusto(e: EntradaCusto, p: ParamsCusto): DetalheCusto {
   const horas = e.tempo_min / 60;
@@ -40,7 +44,6 @@ export function calcularCusto(e: EntradaCusto, p: ParamsCusto): DetalheCusto {
   const subtotal = filamento + energia + desgaste + acabamento;
   const falha = subtotal * (p.margem_falha_pct / 100);
   const total = subtotal + falha;
-  const precoEstimado = total * (1 + p.margem_lucro_padrao_pct / 100);
   return {
     filamento: arred(filamento),
     energia: arred(energia),
@@ -49,8 +52,7 @@ export function calcularCusto(e: EntradaCusto, p: ParamsCusto): DetalheCusto {
     subtotal: arred(subtotal),
     falha: arred(falha),
     total: arred(total),
-    // preço "redondo": arredonda para cima nos 50 centavos
-    precoEstimado: Math.ceil(precoEstimado * 2) / 2,
+    precoEstimado: precoSugerido(arred(total), p.margem_lucro_padrao_pct),
   };
 }
 

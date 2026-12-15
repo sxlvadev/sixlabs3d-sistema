@@ -9,14 +9,12 @@ import { conversarAssistente, type Mensagem } from "@/app/(app)/pedidos/assisten
 export const CHAVE_RASCUNHO = "sixlabs-rascunho-pedido";
 export const EVENTO_RASCUNHO = "sixlabs:rascunho-pedido";
 
-const BOAS_VINDAS = `Vamos montar o pedido. Me mande:
-• Itens e quantidades (ex.: 20 chaveiros)
-• Cliente (nome e WhatsApp, se for novo eu cadastro)
-• Prazo de entrega
-• Canal (WhatsApp, Instagram...)
-• Desconto e observações (cores, personalização), se tiver
+const BOAS_VINDAS = `Me mande o pedido de uma vez, do seu jeito, ou cole a conversa do WhatsApp. Eu preencho tudo o que estiver nela:
+• Itens, quantidades e cores
+• Peso e tempo de cada peça (aí o preço sai sozinho)
+• Cliente, prazo, canal, desconto e observações
 
-Pode mandar tudo de uma vez ou colar a mensagem do WhatsApp.`;
+Ex.: "3 chaveiros de guitarra pra Ana, 2 pretos e 1 amarelo, 16g e 1h21 cada, entrega sexta, já pagou 30"`;
 
 /** Janelinha de chat no canto inferior direito; fica no layout, então a conversa sobrevive à navegação. */
 export function ChatAssistente() {
