@@ -51,5 +51,6 @@ Removido: emojis como ícones, sombras difusas em ~30 blocos, `rounded-xl`, faix
 - Logo: `components/Logo.tsx` troca para `logo-horizontal-escuro.png` ("Labs3D" claro). O PDF do orçamento continua sempre claro.
 
 ## Tela de login (2026-12-17)
-- Celular: logo, título "Entrar" e formulário num bloco com linha de 1px sobre `cinza-claro`. Desktop (`lg`): painel roxo da marca à esquerda (grade fina de 24px + ícone em marca d'água) e formulário solto à direita.
-- Rótulos em caixa-alta pequena, campos com ícone, botão de mostrar/ocultar senha, aviso de Caps Lock, erro com `role="alert"` que mantém o e-mail preenchido e devolve o foco para a senha.
+- Sem cartão: logo vertical (SVG em `public/marca/logo-vertical*.svg`), e-mail e senha só com placeholder, "Manter conectado" e Entrar, sobre `roxo-claro` (claro) / `cinza-claro` (escuro).
+- Fundo com textura topográfica (`public/marca/textura*.svg`, 96px) só nas bordas: máscara radial deixa o centro limpo.
+- Senha errada: mensagem com `role="alert"`, o e-mail continua preenchido e o foco volta para a senha.
