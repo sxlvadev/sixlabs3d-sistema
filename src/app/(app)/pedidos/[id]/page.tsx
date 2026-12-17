@@ -32,6 +32,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
     peso_g: Number(i.peso_g),
     tempo_min: i.tempo_min,
     tempo_acabamento_min: i.tempo_acabamento_min,
+    pecas_por_bandeja: i.pecas_por_bandeja ?? 1,
     filamento_id: i.filamento_id,
     cores: Array.isArray(i.cores) ? i.cores : [],
     purga_g: Number(i.purga_g) || 0,

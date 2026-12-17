@@ -9,7 +9,7 @@ import { CampoTempo } from "@/components/CampoTempo";
 import { salvarPedido } from "./actions";
 import { Modelo } from "./Modelo";
 import { CampoCliente } from "./CampoCliente";
-import { CANAIS, STATUS, descreverCores, gramasPorRolo, totaisPedido, type CorExtra, type ItemPedido, type Pedido, type Variacao } from "./tipos";
+import { CANAIS, STATUS, bandejas, descreverCores, gramasItem, gramasPorRolo, minutosImpressao, porBandeja, totaisPedido, type CorExtra, type ItemPedido, type Pedido, type Variacao } from "./tipos";
 
 const campo =
   "mt-1 w-full rounded-lg border border-zinc-300 bg-superficie px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
@@ -45,9 +45,11 @@ export function FormPedido({
   const [abrirAvulso, setAbrirAvulso] = useState(false);
   const rolos = filamentos.filter((f) => f.ativo);
 
-  const custoDe = (i: Pick<ItemPedido, "peso_g" | "tempo_min" | "tempo_acabamento_min" | "filamento_id"> & { cores?: CorExtra[]; purga_g?: number }, material = "PLA") => {
+  const custoDe = (i: Pick<ItemPedido, "peso_g" | "tempo_min" | "tempo_acabamento_min" | "filamento_id"> & { cores?: CorExtra[]; purga_g?: number; pecas_por_bandeja?: number }, material = "PLA") => {
     const precoKg = precoKgItem(material, i.filamento_id, i.cores ?? [], i.peso_g, filamentos, i.purga_g ?? 0);
-    return calcularCusto({ peso_g: i.peso_g, tempo_min: i.tempo_min, tempo_acabamento_min: i.tempo_acabamento_min, preco_kg: precoKg }, params);
+    // peso e tempo são da bandeja: o custo de uma peça é a fração dela (o acabamento já é por peça)
+    const pb = porBandeja(i);
+    return calcularCusto({ peso_g: i.peso_g / pb, tempo_min: i.tempo_min / pb, tempo_acabamento_min: i.tempo_acabamento_min, preco_kg: precoKg }, params);
   };
   /** custo por peça; com peças em cores diferentes, a média pelas quantidades */
   const custoItem = (i: ItemPedido) => {
@@ -85,7 +87,7 @@ export function FormPedido({
           novo.filamento_id = novo.variacoes[0].filamento_id;
         }
         // recalcula custo se mudou algo que afeta o custo
-        if (["filamento_id", "cores", "purga_g", "variacoes", "peso_g", "tempo_min", "tempo_acabamento_min"].some((k) => k in mudanca)) {
+        if (["filamento_id", "cores", "purga_g", "variacoes", "peso_g", "tempo_min", "tempo_acabamento_min", "pecas_por_bandeja"].some((k) => k in mudanca)) {
           novo.custo_unitario = custoItem(novo);
         }
         // preço automático acompanha o custo até o dono digitar um preço
@@ -257,9 +259,22 @@ export function FormPedido({
               <div className={recolhidos.includes(i.chave) ? "max-md:hidden" : ""}>
               <Cores item={i} rolos={rolos} onMudar={(m) => atualizar(i.chave, m)} />
 
-              <div className="mt-2 grid grid-cols-2 gap-2">
+              <div className="mt-2 grid grid-cols-3 gap-2">
                 <label className="text-xs text-cinza/60">
-                  Impressão
+                  Peças/bandeja
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    inputMode="numeric"
+                    value={i.pecas_por_bandeja}
+                    onChange={(e) => atualizar(i.chave, { pecas_por_bandeja: Math.max(1, Math.round(Number(e.target.value) || 1)) })}
+                    aria-describedby={`bandeja-${i.chave}`}
+                    className={pequeno}
+                  />
+                </label>
+                <label className="text-xs text-cinza/60">
+                  {i.pecas_por_bandeja > 1 ? "Impressão/bandeja" : "Impressão"}
                   <CampoTempo rotulo="Tempo de impressão" minutos={i.tempo_min} onMinutos={(m) => atualizar(i.chave, { tempo_min: m })} className={pequeno} />
                 </label>
                 <label className="text-xs text-cinza/60">
@@ -270,8 +285,9 @@ export function FormPedido({
               </div>
 
               <p className="mt-2 flex items-end justify-between gap-3 text-xs text-cinza/60">
-                <span>
-                  {Math.round(i.peso_g * i.quantidade)} g · {formatarTempo(i.tempo_min * i.quantidade)} · custo {reais(i.custo_unitario)}/un
+                <span id={`bandeja-${i.chave}`}>
+                  {i.pecas_por_bandeja > 1 && <b className="text-cinza/80">{bandejas(i)} {bandejas(i) === 1 ? "bandeja" : "bandejas"} · </b>}
+                  {Math.round(gramasItem(i))} g · {formatarTempo(minutosImpressao(i))} · custo {reais(i.custo_unitario)}/un
                 </span>
                 <b className="shrink-0 text-sm text-cinza">{reais(i.quantidade * i.preco_unitario)}</b>
               </p>
@@ -366,7 +382,7 @@ function ItemAvulso({
   onCancelar,
 }: {
   rolos: FilamentoResumo[];
-  custoDe: (i: Pick<ItemPedido, "peso_g" | "tempo_min" | "tempo_acabamento_min" | "filamento_id">, material?: string) => ReturnType<typeof calcularCusto>;
+  custoDe: (i: Pick<ItemPedido, "peso_g" | "tempo_min" | "tempo_acabamento_min" | "filamento_id" | "pecas_por_bandeja">, material?: string) => ReturnType<typeof calcularCusto>;
   onAdicionar: (i: Omit<ItemPedido, "chave" | "cores" | "purga_g" | "variacoes" | "foto_url" | "link_modelo">) => void;
   onCancelar: () => void;
 }) {
@@ -377,7 +393,7 @@ function ItemAvulso({
   const [filamentoId, setFilamentoId] = useState(rolos[0]?.id ?? "");
   const [preco, setPreco] = useState("");
 
-  const base = { peso_g: n(peso), tempo_min: tempo, tempo_acabamento_min: acab, filamento_id: filamentoId || null };
+  const base = { peso_g: n(peso), tempo_min: tempo, tempo_acabamento_min: acab, pecas_por_bandeja: 1, filamento_id: filamentoId || null };
   const c = custoDe(base, rolos.find((f) => f.id === filamentoId)?.material);
 
   return (
@@ -387,7 +403,7 @@ function ItemAvulso({
       <div className="grid grid-cols-3 items-start gap-2 text-xs text-cinza/70">
         <label>
           Peso (g)
-          <input type="number" min="0" inputMode="decimal" value={peso} onChange={(e) => setPeso(e.target.value)} placeholder="16" className={pequeno} />
+          <input type="number" min="0" step="any" inputMode="decimal" value={peso} onChange={(e) => setPeso(e.target.value)} placeholder="16" className={pequeno} />
         </label>
         <label>
           Impressão
@@ -470,7 +486,7 @@ function Cores({
   const gExtras = cores.reduce((s, c) => s + (c.peso_g || 0), 0);
   const gPrincipal = Math.max(item.peso_g - gExtras - item.purga_g, 0);
   const total = (principal: number, extras: CorExtra[]) => principal + extras.reduce((s, c) => s + (c.peso_g || 0), 0) + item.purga_g;
-  const fmt = (g: number) => `${Math.round(g * 10) / 10} g`;
+  const fmt = (g: number) => `${Math.round(g * 100) / 100} g`;
 
   // cores da peça
   const mudarCor = (k: number, m: Partial<CorExtra>) => {
@@ -551,7 +567,7 @@ function Cores({
         </>
       ) : (
         <>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-cinza/55">Peso de cada cor (por peça)</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-cinza/55">Peso de cada cor ({porBandeja(item) > 1 ? "por bandeja" : "por peça"})</p>
           <Linha rotulo={rotuloCor(0)} gramas={gPrincipal} onGramas={(g) => onMudar({ peso_g: total(g, cores) })} />
           {cores.map((c, k) => (
             <Linha key={k} rotulo={`Cor ${k + 2}`} gramas={c.peso_g} onGramas={(g) => mudarCor(k, { peso_g: g })} onRemover={() => tirarCor(k)} />
@@ -606,7 +622,7 @@ function Cores({
       </div>
       <p className="flex justify-between border-t border-linha pt-1.5 text-xs">
         <span className="text-cinza/60">Peso total</span>
-        <b className="tabular-nums">{fmt(item.peso_g)} por peça</b>
+        <b className="tabular-nums">{fmt(item.peso_g)} {porBandeja(item) > 1 ? "por bandeja" : "por peça"}</b>
       </p>
     </div>
   );
@@ -649,8 +665,9 @@ function Linha({
         <input
           type="number"
           min="0"
+          step="any"
           inputMode="decimal"
-          value={gramas ? Math.round(gramas * 10) / 10 : ""}
+          value={gramas ? Math.round(gramas * 100) / 100 : ""}
           onChange={(e) => onGramas(Math.max(0, n(e.target.value)))}
           className={`${curto} w-20`}
           aria-label={`Gramas por peça (${rotulo})`}

@@ -40,9 +40,13 @@ export type ItemPedido = {
   preco_unitario: number;
   /** false = preço automático (segue o custo e a margem); true = o dono digitou o preço */
   preco_manual: boolean;
+  /** peso e tempo de impressão de UMA bandeja (com pecas_por_bandeja = 1, de uma peça) */
   peso_g: number;
   tempo_min: number;
+  /** acabamento é sempre por peça */
   tempo_acabamento_min: number;
+  /** quantas peças saem juntas numa impressão; 1 = uma por vez */
+  pecas_por_bandeja: number;
   filamento_id: string | null;
   /** cores extras; a principal (filamento_id) fica com peso_g - soma delas - purga */
   cores: CorExtra[];
@@ -122,11 +126,24 @@ export const totaisPedido = (itens: Pick<ItemPedido, "quantidade" | "preco_unita
 export type ItemCores = {
   quantidade: number;
   peso_g: number;
+  pecas_por_bandeja?: number | null;
   filamento_id: string | null;
   cores?: CorExtra[] | null;
   variacoes?: Variacao[] | null;
   purga_g?: number | null;
 };
+
+/** Peças que saem juntas numa impressão (no mínimo 1) */
+export const porBandeja = (i: { pecas_por_bandeja?: number | null }) => Math.max(1, Math.round(Number(i.pecas_por_bandeja) || 1));
+
+/** Impressões necessárias: 100 peças, 25 por bandeja = 4; 90 peças = 4 (a última incompleta conta inteira) */
+export const bandejas = (i: { quantidade: number; pecas_por_bandeja?: number | null }) => Math.ceil(Math.max(0, i.quantidade) / porBandeja(i));
+
+/** Minutos de impressora para o item inteiro */
+export const minutosImpressao = (i: { quantidade: number; tempo_min: number; pecas_por_bandeja?: number | null }) => bandejas(i) * (Number(i.tempo_min) || 0);
+
+/** Gramas que o item inteiro gasta (proporcional às peças) */
+export const gramasItem = (i: { quantidade: number; peso_g: number; pecas_por_bandeja?: number | null }) => ((Number(i.peso_g) || 0) * i.quantidade) / porBandeja(i);
 
 /** Gramas por rolo que os itens consomem (mesma conta da baixa de estoque no banco) */
 export function gramasPorRolo(itens: ItemCores[]) {
@@ -135,9 +152,11 @@ export function gramasPorRolo(itens: ItemCores[]) {
     if (id && g > 0) total.set(id, (total.get(id) ?? 0) + g);
   };
   for (const i of itens) {
-    const peso = Number(i.peso_g) || 0;
-    const purga = Number(i.purga_g) || 0;
-    const cores = Array.isArray(i.cores) ? i.cores : [];
+    // valores da bandeja divididos pelas peças dela = gramas por peça
+    const porPeca = 1 / porBandeja(i);
+    const peso = (Number(i.peso_g) || 0) * porPeca;
+    const purga = (Number(i.purga_g) || 0) * porPeca;
+    const cores = (Array.isArray(i.cores) ? i.cores : []).map((c) => ({ ...c, peso_g: (Number(c.peso_g) || 0) * porPeca }));
     const vars = (Array.isArray(i.variacoes) ? i.variacoes : []).filter((v) => v.quantidade > 0);
     const gExtras = cores.reduce((s, c) => s + (Number(c.peso_g) || 0), 0);
     const f = peso - purga > 0 ? peso / (peso - purga) : 1;

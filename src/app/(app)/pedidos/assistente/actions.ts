@@ -256,7 +256,7 @@ ${rolosAtivos.map((f, i) => `F${i + 1} | ${f.material} ${f.cor}${f.marca ? ` · 
     const acabamento = lerTempo(String(i.tempo_acabamento ?? "")) ?? 0;
     const falta = [!peso && "peso", !tempo && "tempo"].filter(Boolean).join(" e ");
     if (falta) avisos.push(`"${descricao}": preencha ${falta}${precoDito == null ? " para o preço ser calculado" : ""}.`);
-    return [comCores({ chave: `a${n}`, produto_id: null, descricao, quantidade, preco_unitario: precoDito ?? 0, preco_manual: precoDito != null, peso_g: peso, tempo_min: tempo, tempo_acabamento_min: acabamento, filamento_id: null, cores: [], purga_g: 0, variacoes: [], foto_url: null, link_modelo: linkSeguro(i.link_modelo), custo_unitario: 0 }, i)];
+    return [comCores({ chave: `a${n}`, produto_id: null, descricao, quantidade, preco_unitario: precoDito ?? 0, preco_manual: precoDito != null, peso_g: peso, tempo_min: tempo, tempo_acabamento_min: acabamento, pecas_por_bandeja: 1, filamento_id: null, cores: [], purga_g: 0, variacoes: [], foto_url: null, link_modelo: linkSeguro(i.link_modelo), custo_unitario: 0 }, i)];
   });
 
   const pedido: Pedido = {

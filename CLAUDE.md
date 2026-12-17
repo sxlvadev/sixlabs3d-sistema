@@ -20,6 +20,7 @@ CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pag
 - Custo por peça: filamento (g/1000 × preço/kg) + energia (h × W/1000 × tarifa) + desgaste (h × R$/h) + acabamento (h × R$/h), tudo × (1 + margem de falha). Funções puras em `src/lib/custos.ts`. Parâmetros na tabela `configuracoes` (linha única).
 - Não há catálogo: cada peça é única e nasce no pedido. O item guarda peso/tempo/preço/custo do momento (pedidos antigos não mudam). A tabela `produtos` ficou no banco só como histórico; o bucket `produtos` guarda as fotos dos itens.
 - Pagamentos: tabela `pagamentos` (gravam na hora, fora do `salvar_pedido`). Do "Aprovado" em diante o que falta é "a receber", inclusive já entregue; contas em `pedidos/pagamentos.ts`.
+- Peças por bandeja (`pecas_por_bandeja`, padrão 1): peso, cores, purga e tempo de impressão do item são da bandeja inteira; por peça = ÷ peças por bandeja; tempo de impressora = bandejas (arredondado para cima) × tempo. Contas em `pedidos/tipos.ts` (`bandejas`, `minutosImpressao`, `gramasItem`); a baixa no banco divide igual (migração 0014).
 - Fila de impressão (`/fila`): pedidos aprovados e produzindo; ordem e previsão em `fila/previsao.ts`, com `configuracoes.horas_impressao_dia`.
 - Foto e link do modelo (`foto_url`, `link_modelo`) são internos do item: não vão para o PDF. Link sempre passa por `linkSeguro`.
 - Estoque de filamento só muda via RPC `ajustar_filamento(p_filamento, p_gramas, p_motivo, p_pedido)`, que grava em `movimentacoes_filamento`. Nunca dar update direto em `gramas_restantes`.

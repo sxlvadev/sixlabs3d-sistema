@@ -1,9 +1,9 @@
 import type { createClient } from "@/lib/supabase/server";
-import { descreverCores, type ItemCores } from "../pedidos/tipos";
+import { descreverCores, minutosImpressao, type ItemCores } from "../pedidos/tipos";
 import { preverFila } from "./previsao";
 import type { CardFila } from "./ListaFila";
 
-type ItemBanco = ItemCores & { descricao: string; tempo_min: number; ordem: number; foto_url?: string | null; link_modelo?: string | null };
+type ItemBanco = ItemCores & { descricao: string; tempo_min: number; pecas_por_bandeja?: number | null; ordem: number; foto_url?: string | null; link_modelo?: string | null };
 type LinhaBanco = { id: string; numero: number; status: string; data_entrega: string | null; clientes: { nome: string } | null; pedido_itens: ItemBanco[] | null };
 
 /** Pedidos aprovados e produzindo, na ordem de impressão; null se deu erro */
@@ -11,7 +11,7 @@ export async function lerFila(supabase: Awaited<ReturnType<typeof createClient>>
   const buscar = async (extras: string) => {
     const r = await supabase
       .from("pedidos")
-      .select(`id, numero, status, data_entrega, clientes(nome), pedido_itens(descricao, quantidade, peso_g, tempo_min, ordem, filamento_id, cores, variacoes${extras})`)
+      .select(`id, numero, status, data_entrega, clientes(nome), pedido_itens(descricao, quantidade, peso_g, tempo_min, pecas_por_bandeja, ordem, filamento_id, cores, variacoes${extras})`)
       .in("status", ["aprovado", "produzindo"]);
     return { data: r.data as unknown as LinhaBanco[] | null, error: r.error };
   };
@@ -29,13 +29,13 @@ export async function lerFila(supabase: Awaited<ReturnType<typeof createClient>>
       cliente: p.clientes?.nome ?? "Sem cliente",
       status: p.status,
       data_entrega: p.data_entrega,
-      minutos: itens.reduce((s, i) => s + i.tempo_min * i.quantidade, 0),
+      minutos: itens.reduce((s, i) => s + minutosImpressao(i), 0),
       semTempo: itens.some((i) => !i.tempo_min),
       itens: itens.map((i) => ({
         descricao: i.descricao,
         quantidade: i.quantidade,
         cores: descreverCores(i, (id) => corDe.get(id)),
-        minutos: i.tempo_min * i.quantidade,
+        minutos: minutosImpressao(i),
         foto_url: i.foto_url ?? null,
         link_modelo: i.link_modelo ?? null,
       })),

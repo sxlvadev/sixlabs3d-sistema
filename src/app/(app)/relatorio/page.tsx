@@ -5,14 +5,14 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { reais } from "@/lib/format";
 import { formatarTempo } from "@/lib/custos";
-import { CANAIS, diaDe, diasEntre, hojeISO, totaisPedido } from "../pedidos/tipos";
+import { CANAIS, diaDe, diasEntre, gramasItem, hojeISO, minutosImpressao, porBandeja, totaisPedido } from "../pedidos/tipos";
 
 type Linha = {
   canal: string;
   desconto: number;
   entregue_em: string;
   created_at: string;
-  pedido_itens: { quantidade: number; preco_unitario: number; custo_unitario: number; peso_g: number; tempo_min: number; filamento_id: string | null; cores?: { filamento_id: string | null; peso_g: number }[] | null; purga_g?: number | null; variacoes?: { filamento_id: string | null; quantidade: number; extras?: (string | null)[] }[] | null }[];
+  pedido_itens: { quantidade: number; preco_unitario: number; custo_unitario: number; peso_g: number; tempo_min: number; pecas_por_bandeja?: number | null; filamento_id: string | null; cores?: { filamento_id: string | null; peso_g: number }[] | null; purga_g?: number | null; variacoes?: { filamento_id: string | null; quantidade: number; extras?: (string | null)[] }[] | null }[];
 };
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -40,7 +40,7 @@ async function Relatorio({ mes }: { mes: string }) {
   const [{ data }, { data: rolos }] = await Promise.all([
     supabase
       .from("pedidos")
-      .select("canal, desconto, entregue_em, created_at, pedido_itens(quantidade, preco_unitario, custo_unitario, peso_g, tempo_min, filamento_id, cores, purga_g, variacoes)")
+      .select("canal, desconto, entregue_em, created_at, pedido_itens(quantidade, preco_unitario, custo_unitario, peso_g, tempo_min, pecas_por_bandeja, filamento_id, cores, purga_g, variacoes)")
       .eq("status", "entregue")
       .gte("entregue_em", desde)
       .lt("entregue_em", ate),
@@ -79,9 +79,10 @@ async function Relatorio({ mes }: { mes: string }) {
       const precoMedioItem = qVars
         ? vars.reduce((s, v) => s + precoPeca(v.filamento_id, v.extras ?? []) * Number(v.quantidade), 0) / qVars
         : precoPeca(i.filamento_id, []);
-      gramas += peso * qtd;
-      minutos += Number(i.tempo_min) * qtd;
-      filamentoR$ += ((peso * precoMedioItem) / 1000) * qtd;
+      // peso e tempo são da bandeja: gramas proporcionais às peças, tempo por bandeja impressa
+      gramas += gramasItem({ quantidade: qtd, peso_g: peso, pecas_por_bandeja: i.pecas_por_bandeja });
+      minutos += minutosImpressao({ quantidade: qtd, tempo_min: Number(i.tempo_min), pecas_por_bandeja: i.pecas_por_bandeja });
+      filamentoR$ += ((peso * precoMedioItem) / 1000) * (qtd / porBandeja(i));
     }
     return { mes: mesDe(p.entregue_em), dias: Math.max(0, diasEntre(diaDe(p.created_at), diaDe(p.entregue_em))), canal: p.canal, total: t.total, lucro: t.lucro, gramas, minutos, filamentoR$ };
   });
