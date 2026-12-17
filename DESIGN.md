@@ -49,3 +49,7 @@ Removido: emojis como ícones, sombras difusas em ~30 blocos, `rounded-xl`, faix
 - Cores da marca são variáveis (`--roxo`, `--tinta`, `--fundo`, `--linha`, `--superficie`) trocadas em `:root.dark`. Use `bg-superficie` (nunca `bg-white`) para blocos.
 - No escuro, a paleta zinc/red/green/amber/blue do Tailwind é redefinida: fundos de alerta escurecidos, textos de alerta clareados. Roxo fica um pouco mais claro (#8b5ce0) para manter contraste.
 - Logo: `components/Logo.tsx` troca para `logo-horizontal-escuro.png` ("Labs3D" claro). O PDF do orçamento continua sempre claro.
+
+## Tela de login (2026-12-17)
+- Celular: logo, título "Entrar" e formulário num bloco com linha de 1px sobre `cinza-claro`. Desktop (`lg`): painel roxo da marca à esquerda (grade fina de 24px + ícone em marca d'água) e formulário solto à direita.
+- Rótulos em caixa-alta pequena, campos com ícone, botão de mostrar/ocultar senha, aviso de Caps Lock, erro com `role="alert"` que mantém o e-mail preenchido e devolve o foco para a senha.
