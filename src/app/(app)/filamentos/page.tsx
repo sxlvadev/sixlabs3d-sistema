@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Carregando } from "@/components/Carregando";
 import { createClient } from "@/lib/supabase/server";
 import { reais } from "@/lib/format";
 import { BarraEstoque } from "./BarraEstoque";
@@ -104,7 +105,7 @@ export default function FilamentosPage() {
           + Novo rolo
         </Link>
       </div>
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<Carregando />}>
         <Carregar />
       </Suspense>
     </div>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Carregando } from "@/components/Carregando";
 import { createClient } from "@/lib/supabase/server";
 import { descreverCores, diaDe, hojeISO, somarDias, totaisPedido } from "../pedidos/tipos";
 import { faltaReceber, lerPagos } from "../pedidos/pagamentos";
@@ -94,7 +95,7 @@ export default function KanbanPage() {
           + Pedido
         </Link>
       </div>
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<Carregando />}>
         <Carregar />
       </Suspense>
     </div>

@@ -36,7 +36,7 @@ números grandes e alinhados, cor só onde há significado.
 - Valores monetários alinhados à direita.
 
 ## Auditoria (2026-12-08)
-Removido: emojis como ícones, sombras difusas em ~30 blocos, `rounded-xl`, faixas laterais `border-l-4`, cartão roxo cheio no Painel, chips `rounded-full`. Pendente: revisar telas de formulário (estados de erro inline) com a mesma régua.
+Removido: emojis como ícones, sombras difusas em ~30 blocos, `rounded-xl`, faixas laterais `border-l-4`, cartão roxo cheio no Painel, chips `rounded-full`. Formulários revisados em 2026-12-17 (ver abaixo).
 
 ## Polimento (make-interfaces-feel-better, 2026-12-08)
 - Títulos com `text-wrap: balance`, parágrafos com `pretty`; `antialiased` na raiz.
@@ -53,3 +53,9 @@ Removido: emojis como ícones, sombras difusas em ~30 blocos, `rounded-xl`, faix
 ## Tela de login (2026-12-17)
 - Celular: logo, título "Entrar" e formulário num bloco com linha de 1px sobre `cinza-claro`. Desktop (`lg`): painel roxo da marca à esquerda (grade fina de 24px + ícone em marca d'água) e formulário solto à direita.
 - Rótulos em caixa-alta pequena, campos com ícone, botão de mostrar/ocultar senha, aviso de Caps Lock, erro com `role="alert"` que mantém o e-mail preenchido e devolve o foco para a senha.
+
+## Formulários (2026-12-17)
+- Peças em `components/Campo.tsx`: `Campo` (rótulo em caixa-alta pequena + erro ou ajuda embaixo), `classeCampo`, `AvisoErro`, `AvisoSalvo`, `BotaoSalvar` (com carregando), `BotoesForm`, `useFocoNoErro`.
+- Actions devolvem `EstadoForm` (`lib/formulario.ts`): `campos` marca cada campo errado (borda vermelha + texto embaixo, `aria-invalid`), `valores` devolve o que foi digitado, porque o React limpa o formulário depois da action. Use `comErro(form, campos)`.
+- Campos com `text-base` (16px) para o iPhone não dar zoom. `noValidate`: quem valida é o servidor, com mensagem em português.
+- Telas carregando: esqueleto cinza (`components/Carregando.tsx`, e um próprio no Painel), nunca "Carregando..." em texto. Erro inesperado: `(app)/error.tsx` com "Tentar de novo".

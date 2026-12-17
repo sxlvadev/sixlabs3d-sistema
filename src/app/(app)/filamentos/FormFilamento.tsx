@@ -1,81 +1,98 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
+import { AvisoErro, BotoesForm, Campo, ROTULO, ariaErro, classeCampo, useFocoNoErro } from "@/components/Campo";
 import { salvarFilamento } from "./actions";
 import { MATERIAIS, type Filamento } from "./tipos";
 
-const campo =
-  "mt-1 w-full rounded-lg border border-zinc-300 bg-superficie px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
-
 export function FormFilamento({ filamento }: { filamento?: Filamento }) {
   const [estado, acao, salvando] = useActionState(salvarFilamento, {});
+  const ref = useFocoNoErro(estado);
+  // depois de um erro, os campos voltam com o que foi digitado
+  const v = estado.valores;
+  const e = estado.campos ?? {};
 
   return (
-    <form action={acao} className="space-y-4 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
+    <form ref={ref} action={acao} noValidate className="space-y-4 rounded-lg border border-linha bg-superficie p-4 md:p-6">
       {filamento && <input type="hidden" name="id" value={filamento.id} />}
 
       <div className="grid grid-cols-2 gap-3">
-        <label className="block text-sm font-medium">
-          Material *
-          <input name="material" list="materiais" required defaultValue={filamento?.material ?? "PLA"} className={campo} />
+        <Campo nome="material" rotulo="Material" obrigatorio erro={e.material}>
+          <input
+            id="material"
+            name="material"
+            list="materiais"
+            autoComplete="off"
+            defaultValue={v?.material ?? filamento?.material ?? "PLA"}
+            className={classeCampo(e.material)}
+            {...ariaErro("material", e.material)}
+          />
           <datalist id="materiais">
             {MATERIAIS.map((m) => (
               <option key={m} value={m} />
             ))}
           </datalist>
-        </label>
-        <label className="block text-sm font-medium">
-          Marca
-          <input name="marca" placeholder="Bambu, Voolt..." defaultValue={filamento?.marca ?? ""} className={campo} />
-        </label>
+        </Campo>
+        <Campo nome="marca" rotulo="Marca">
+          <input id="marca" name="marca" autoComplete="off" placeholder="Bambu, Voolt..." defaultValue={v?.marca ?? filamento?.marca ?? ""} className={classeCampo()} />
+        </Campo>
       </div>
 
       <div className="grid grid-cols-[1fr_auto] gap-3">
-        <label className="block text-sm font-medium">
-          Cor *
-          <input name="cor" required placeholder="Preto, Roxo..." defaultValue={filamento?.cor} className={campo} />
-        </label>
-        <label className="block text-sm font-medium">
-          Amostra
+        <Campo nome="cor" rotulo="Cor" obrigatorio erro={e.cor}>
+          <input id="cor" name="cor" autoComplete="off" placeholder="Preto, Roxo..." defaultValue={v?.cor ?? filamento?.cor} className={classeCampo(e.cor)} {...ariaErro("cor", e.cor)} />
+        </Campo>
+        <Campo nome="cor_hex" rotulo="Amostra">
           <input
+            id="cor_hex"
             name="cor_hex"
             type="color"
-            defaultValue={filamento?.cor_hex ?? "#7137c8"}
-            className="mt-1 h-[46px] w-16 cursor-pointer rounded-lg border border-zinc-300 bg-superficie p-1"
+            defaultValue={v?.cor_hex ?? filamento?.cor_hex ?? "#7137c8"}
+            className="mt-1.5 block h-[46px] w-16 cursor-pointer rounded-md border border-zinc-300 bg-superficie p-1"
           />
-        </label>
+        </Campo>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <label className="block text-sm font-medium">
-          Preço por kg (R$) *
-          <input name="preco_kg" type="number" step="0.01" min="0" inputMode="decimal" required defaultValue={filamento?.preco_kg} className={campo} />
-        </label>
+        <Campo nome="preco_kg" rotulo="Preço por kg (R$)" obrigatorio erro={e.preco_kg}>
+          <input
+            id="preco_kg"
+            name="preco_kg"
+            type="number"
+            step="0.01"
+            min="0"
+            inputMode="decimal"
+            placeholder="0,00"
+            defaultValue={v?.preco_kg ?? filamento?.preco_kg}
+            className={classeCampo(e.preco_kg)}
+            {...ariaErro("preco_kg", e.preco_kg)}
+          />
+        </Campo>
         {filamento ? (
-          <div className="text-sm">
-            <span className="font-medium">Estoque</span>
-            <p className="mt-1 rounded-lg bg-zinc-100 px-3 py-2.5">{Math.round(filamento.gramas_restantes)} g</p>
-            <span className="text-xs text-cinza/60">Altere pelo ajuste abaixo</span>
+          <div>
+            <p className={ROTULO}>Estoque</p>
+            <p className="mt-1.5 rounded-md border border-linha bg-zinc-50 px-3 py-2.5">{Math.round(filamento.gramas_restantes)} g</p>
+            <p className="mt-1 text-xs text-cinza/55">Altere pelo ajuste abaixo.</p>
           </div>
         ) : (
-          <label className="block text-sm font-medium">
-            Gramas no rolo
-            <input name="gramas_restantes" type="number" step="1" min="0" inputMode="numeric" defaultValue={1000} className={campo} />
-          </label>
+          <Campo nome="gramas_restantes" rotulo="Gramas no rolo" erro={e.gramas_restantes}>
+            <input
+              id="gramas_restantes"
+              name="gramas_restantes"
+              type="number"
+              step="1"
+              min="0"
+              inputMode="numeric"
+              defaultValue={v?.gramas_restantes ?? 1000}
+              className={classeCampo(e.gramas_restantes)}
+              {...ariaErro("gramas_restantes", e.gramas_restantes)}
+            />
+          </Campo>
         )}
       </div>
 
-      {estado.erro && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{estado.erro}</p>}
-
-      <div className="flex gap-2">
-        <button disabled={salvando} className="flex-1 rounded-lg bg-roxo py-3 font-semibold text-white hover:bg-roxo-escuro disabled:opacity-60 md:flex-none md:px-8">
-          {salvando ? "Salvando..." : "Salvar"}
-        </button>
-        <Link href="/filamentos" className="rounded-lg border border-zinc-300 px-5 py-3 font-medium">
-          Cancelar
-        </Link>
-      </div>
+      <AvisoErro texto={estado.erro} />
+      <BotoesForm salvando={salvando} voltar="/filamentos" />
     </form>
   );
 }

@@ -3,32 +3,38 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { valoresDe, type EstadoForm } from "@/lib/formulario";
 import { CANAIS, STATUS, chaveNome, linkSeguro, type ItemPedido } from "./tipos";
 
-export type EstadoPedido = { erro?: string };
+export type EstadoPedido = EstadoForm;
 
 export async function salvarPedido(
   _anterior: EstadoPedido,
   form: FormData,
 ): Promise<EstadoPedido> {
+  // devolve o que foi digitado: o React limpa os campos do formulário depois da action
+  const valores = valoresDe(form);
+  delete valores.itens;
+  const voltar = (erro: string): EstadoPedido => ({ erro, valores });
+
   let itens: ItemPedido[];
   try {
     itens = JSON.parse(String(form.get("itens") ?? "[]"));
   } catch {
-    return { erro: "Itens inválidos." };
+    return voltar("Itens inválidos.");
   }
 
   const status = String(form.get("status") ?? "orcamento");
   const canal = String(form.get("canal") ?? "whatsapp");
   const desconto = Number(String(form.get("desconto") ?? "0").replace(",", ".")) || 0;
 
-  if (itens.length === 0) return { erro: "Adicione pelo menos um item." };
+  if (itens.length === 0) return voltar("Adicione pelo menos um item.");
   if (itens.some((i) => !i.descricao?.trim() || !(i.quantidade > 0)))
-    return { erro: "Todo item precisa de descrição e quantidade." };
+    return voltar("Todo item precisa de descrição e quantidade.");
   const linkRuim = itens.find((i) => i.link_modelo?.trim() && !linkSeguro(i.link_modelo));
-  if (linkRuim) return { erro: `O link do modelo de "${linkRuim.descricao.trim()}" não é um endereço válido.` };
+  if (linkRuim) return voltar(`O link do modelo de "${linkRuim.descricao.trim()}" não é um endereço válido.`);
   if (!STATUS.some((s) => s.valor === status) || !CANAIS.some((c) => c.valor === canal))
-    return { erro: "Status ou canal inválido." };
+    return voltar("Status ou canal inválido.");
 
   const supabase = await createClient();
 
@@ -41,7 +47,7 @@ export async function salvarPedido(
     clienteId = (todos ?? []).find((c) => chaveNome(c.nome) === chaveNome(nome))?.id ?? "";
     if (!clienteId) {
       const { data: novo, error: erroCliente } = await supabase.from("clientes").insert({ nome, tipo: "PF" }).select("id").single();
-      if (erroCliente || !novo) return { erro: `Não foi possível cadastrar o cliente "${nome}".` };
+      if (erroCliente || !novo) return voltar(`Não foi possível cadastrar o cliente "${nome}".`);
       clienteId = novo.id;
       revalidatePath("/clientes");
     }
@@ -75,7 +81,7 @@ export async function salvarPedido(
       custo_unitario: i.custo_unitario,
     })),
   });
-  if (error || !id) return { erro: "Não foi possível salvar o pedido." };
+  if (error || !id) return voltar("Não foi possível salvar o pedido.");
 
   // aplica as regras de status (data de entrega real e baixa de filamento se já está pronto)
   await supabase.rpc("mudar_status_pedido", { p_pedido: id, p_status: status });

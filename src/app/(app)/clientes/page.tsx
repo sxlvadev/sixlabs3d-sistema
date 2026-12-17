@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Carregando } from "@/components/Carregando";
 import { createClient } from "@/lib/supabase/server";
 import { ListaClientes } from "./ListaClientes";
 import type { Cliente } from "./FormCliente";
@@ -28,7 +29,7 @@ export default function ClientesPage() {
           + Novo
         </Link>
       </div>
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<Carregando />}>
         <Carregar />
       </Suspense>
     </div>

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Carregando } from "@/components/Carregando";
 import { createClient } from "@/lib/supabase/server";
 import { FormPedido } from "../FormPedido";
 import { excluirPedido } from "../actions";
@@ -87,7 +88,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
 export default function EditarPedidoPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="mx-auto max-w-2xl">
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<Carregando />}>
         <Carregar params={params} />
       </Suspense>
     </div>

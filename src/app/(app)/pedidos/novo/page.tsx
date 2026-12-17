@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Carregando } from "@/components/Carregando";
 import { NovoPedido } from "./NovoPedido";
 import { dadosFormPedido } from "../dados";
 import { hojeISO, somarDias } from "../tipos";
@@ -12,7 +13,7 @@ export default function NovoPedidoPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="mb-4 text-xl font-bold">Novo pedido</h1>
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<Carregando />}>
         <Carregar />
       </Suspense>
     </div>

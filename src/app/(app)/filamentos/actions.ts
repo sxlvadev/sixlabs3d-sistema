@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { comErro, valoresDe, type EstadoForm } from "@/lib/formulario";
 
-export type EstadoFilamento = { erro?: string };
+export type EstadoFilamento = EstadoForm;
 
 const num = (v: FormDataEntryValue | null) => Number(String(v ?? "").replace(",", "."));
 
@@ -20,9 +21,13 @@ export async function salvarFilamento(
   const preco_kg = num(form.get("preco_kg"));
   const gramas = num(form.get("gramas_restantes"));
 
-  if (!material || !cor) return { erro: "Informe material e cor." };
-  if (!Number.isFinite(preco_kg) || preco_kg < 0) return { erro: "Preço por kg inválido." };
-  if (!Number.isFinite(gramas) || gramas < 0) return { erro: "Gramas inválidas." };
+  const campos: Record<string, string> = {};
+  if (!material) campos.material = "Informe o material.";
+  if (!cor) campos.cor = "Informe a cor.";
+  if (String(form.get("preco_kg") ?? "").trim() === "") campos.preco_kg = "Informe o preço do kg.";
+  else if (!Number.isFinite(preco_kg) || preco_kg < 0) campos.preco_kg = "Preço inválido.";
+  if (!Number.isFinite(gramas) || gramas < 0) campos.gramas_restantes = "Gramas inválidas.";
+  if (Object.keys(campos).length) return comErro(form, campos);
 
   const supabase = await createClient();
   const dados = { material, cor, marca: marca || null, cor_hex: cor_hex || null, preco_kg };
@@ -30,14 +35,14 @@ export async function salvarFilamento(
   if (id) {
     // na edição, o estoque só muda pelo ajuste (para ficar no histórico)
     const { error } = await supabase.from("filamentos").update(dados).eq("id", id);
-    if (error) return { erro: "Não foi possível salvar." };
+    if (error) return { erro: "Não foi possível salvar. Tente de novo.", valores: valoresDe(form) };
   } else {
     const { data, error } = await supabase
       .from("filamentos")
       .insert({ ...dados, gramas_restantes: 0 })
       .select("id")
       .single();
-    if (error || !data) return { erro: "Não foi possível salvar." };
+    if (error || !data) return { erro: "Não foi possível salvar. Tente de novo.", valores: valoresDe(form) };
     if (gramas > 0) {
       await supabase.rpc("ajustar_filamento", {
         p_filamento: data.id,
@@ -51,7 +56,7 @@ export async function salvarFilamento(
   redirect("/filamentos");
 }
 
-export type EstadoAjuste = { erro?: string; ok?: boolean };
+export type EstadoAjuste = EstadoForm;
 
 export async function ajustarEstoque(
   _anterior: EstadoAjuste,
@@ -62,7 +67,7 @@ export async function ajustarEstoque(
   const gramas = num(form.get("gramas"));
   const motivo = String(form.get("motivo") ?? "").trim();
 
-  if (!Number.isFinite(gramas) || gramas <= 0) return { erro: "Informe as gramas." };
+  if (!Number.isFinite(gramas) || gramas <= 0) return comErro(form, { gramas: "Informe quantas gramas." });
 
   const sinal = tipo === "saida" ? -1 : 1;
   const supabase = await createClient();
@@ -71,7 +76,7 @@ export async function ajustarEstoque(
     p_gramas: sinal * gramas,
     p_motivo: motivo || (sinal > 0 ? "Entrada manual" : "Saída manual"),
   });
-  if (error) return { erro: "Não foi possível ajustar." };
+  if (error) return { erro: "Não foi possível ajustar. Tente de novo.", valores: valoresDe(form) };
 
   revalidatePath("/filamentos");
   revalidatePath(`/filamentos/${id}`);

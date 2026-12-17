@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Carregando } from "@/components/Carregando";
 import CardImpressora from "@/components/CardImpressora";
 import { lerConfiguracoes } from "@/lib/dados";
 import { createClient } from "@/lib/supabase/server";
@@ -20,7 +21,7 @@ export default function FilaPage() {
     <div className="mx-auto max-w-2xl space-y-3">
       <h1 className="text-xl font-bold">Fila de impressão</h1>
       <CardImpressora />
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<Carregando />}>
         <Carregar />
       </Suspense>
     </div>

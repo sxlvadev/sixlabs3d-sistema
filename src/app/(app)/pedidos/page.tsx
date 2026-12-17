@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Carregando } from "@/components/Carregando";
 import { createClient } from "@/lib/supabase/server";
 import { ListaPedidos, type LinhaPedido } from "./ListaPedidos";
 import { aReceber, lerPagos } from "./pagamentos";
-import { diaDe, hojeISO, totaisPedido } from "./tipos";
+import { STATUS, diaDe, hojeISO, totaisPedido } from "./tipos";
+
+// filtros que podem vir na URL (links do Painel)
+const FILTROS: string[] = ["abertos", "atrasados", "areceber", "todos", ...STATUS.map((s) => s.valor)];
 
 async function Carregar({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
   const { filtro } = await searchParams;
@@ -39,7 +43,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<{ filtro?: str
     };
   });
 
-  return <ListaPedidos pedidos={linhas} hoje={hojeISO()} filtroInicial={filtro === "areceber" ? filtro : undefined} />;
+  return <ListaPedidos pedidos={linhas} hoje={hojeISO()} filtroInicial={filtro && FILTROS.includes(filtro) ? filtro : undefined} />;
 }
 
 export default function PedidosPage({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
@@ -51,7 +55,7 @@ export default function PedidosPage({ searchParams }: { searchParams: Promise<{ 
           + Novo pedido
         </Link>
       </div>
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<Carregando />}>
         <Carregar searchParams={searchParams} />
       </Suspense>
     </div>

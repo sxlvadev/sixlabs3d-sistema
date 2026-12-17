@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useState } from "react";
 import { ExcluirComConfirmacao } from "@/components/ExcluirComConfirmacao";
+import { AvisoErro, BotoesForm, Campo, ROTULO, ariaErro, classeCampo, useFocoNoErro } from "@/components/Campo";
 import { formatarCnpj, formatarTelefone } from "@/lib/format";
 import { excluirCliente, salvarCliente } from "./actions";
 
@@ -15,53 +15,48 @@ export type Cliente = {
   observacoes: string | null;
 };
 
-const campo =
-  "mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
-
 export function FormCliente({ cliente }: { cliente?: Cliente }) {
   const [estado, acao, salvando] = useActionState(salvarCliente, {});
   const [tipo, setTipo] = useState<"PF" | "PJ">(cliente?.tipo ?? "PF");
+  const ref = useFocoNoErro(estado);
+  // depois de um erro, os campos voltam com o que foi digitado
+  const v = estado.valores;
+  const e = estado.campos ?? {};
 
   return (
     <div className="space-y-4">
-      <form action={acao} className="space-y-4 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
+      <form ref={ref} action={acao} noValidate className="space-y-4 rounded-lg border border-linha bg-superficie p-4 md:p-6">
         {cliente && <input type="hidden" name="id" value={cliente.id} />}
 
-        <label className="block text-sm font-medium">
-          Nome *
-          <input name="nome" required defaultValue={cliente?.nome} className={campo} />
-        </label>
+        <Campo nome="nome" rotulo="Nome" obrigatorio erro={e.nome}>
+          <input id="nome" name="nome" autoComplete="off" defaultValue={v?.nome ?? cliente?.nome} className={classeCampo(e.nome)} {...ariaErro("nome", e.nome)} />
+        </Campo>
 
-        <label className="block text-sm font-medium">
-          WhatsApp
+        <Campo nome="whatsapp" rotulo="WhatsApp" erro={e.whatsapp}>
           <input
+            id="whatsapp"
             name="whatsapp"
             type="tel"
             inputMode="tel"
+            autoComplete="off"
             placeholder="(98) 98888-7777"
-            defaultValue={formatarTelefone(cliente?.whatsapp)}
-            className={campo}
+            defaultValue={v?.whatsapp ?? formatarTelefone(cliente?.whatsapp)}
+            className={classeCampo(e.whatsapp)}
+            {...ariaErro("whatsapp", e.whatsapp)}
           />
-        </label>
+        </Campo>
 
         <fieldset>
-          <legend className="text-sm font-medium">Tipo</legend>
-          <div className="mt-1 grid grid-cols-2 gap-2">
+          <legend className={ROTULO}>Tipo</legend>
+          <div className="mt-1.5 grid grid-cols-2 gap-2">
             {(["PF", "PJ"] as const).map((t) => (
               <label
                 key={t}
-                className={`cursor-pointer rounded-lg border px-3 py-2.5 text-center text-sm font-medium ${
+                className={`flex min-h-11 cursor-pointer items-center justify-center rounded-md border px-3 text-center text-sm font-medium has-focus-visible:ring-2 has-focus-visible:ring-roxo/30 ${
                   tipo === t ? "border-roxo bg-roxo-claro text-roxo" : "border-zinc-300"
                 }`}
               >
-                <input
-                  type="radio"
-                  name="tipo"
-                  value={t}
-                  checked={tipo === t}
-                  onChange={() => setTipo(t)}
-                  className="sr-only"
-                />
+                <input type="radio" name="tipo" value={t} checked={tipo === t} onChange={() => setTipo(t)} className="sr-only" />
                 {t === "PF" ? "Pessoa física" : "Empresa (PJ)"}
               </label>
             ))}
@@ -69,43 +64,28 @@ export function FormCliente({ cliente }: { cliente?: Cliente }) {
         </fieldset>
 
         {tipo === "PJ" && (
-          <label className="block text-sm font-medium">
-            CNPJ (opcional)
+          <Campo nome="cnpj" rotulo="CNPJ" erro={e.cnpj} ajuda="Opcional. Sai no PDF do orçamento.">
             <input
+              id="cnpj"
               name="cnpj"
               inputMode="numeric"
               placeholder="00.000.000/0000-00"
-              defaultValue={formatarCnpj(cliente?.cnpj)}
-              className={campo}
+              defaultValue={v?.cnpj ?? formatarCnpj(cliente?.cnpj)}
+              className={classeCampo(e.cnpj)}
+              {...ariaErro("cnpj", e.cnpj)}
             />
-          </label>
+          </Campo>
         )}
 
-        <label className="block text-sm font-medium">
-          Observações
-          <textarea name="observacoes" rows={3} defaultValue={cliente?.observacoes ?? ""} className={campo} />
-        </label>
+        <Campo nome="observacoes" rotulo="Observações">
+          <textarea id="observacoes" name="observacoes" rows={3} defaultValue={v?.observacoes ?? cliente?.observacoes ?? ""} className={classeCampo()} />
+        </Campo>
 
-        {estado.erro && (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{estado.erro}</p>
-        )}
-
-        <div className="flex gap-2">
-          <button
-            disabled={salvando}
-            className="flex-1 rounded-lg bg-roxo py-3 font-semibold text-white hover:bg-roxo-escuro disabled:opacity-60 md:flex-none md:px-8"
-          >
-            {salvando ? "Salvando..." : "Salvar"}
-          </button>
-          <Link href="/clientes" className="rounded-lg border border-zinc-300 px-5 py-3 font-medium">
-            Cancelar
-          </Link>
-        </div>
+        <AvisoErro texto={estado.erro} />
+        <BotoesForm salvando={salvando} voltar="/clientes" />
       </form>
 
-      {cliente && (
-        <ExcluirComConfirmacao id={cliente.id} rotulo="Excluir cliente" pergunta={`Excluir ${cliente.nome}?`} acao={excluirCliente} />
-      )}
+      {cliente && <ExcluirComConfirmacao id={cliente.id} rotulo="Excluir cliente" pergunta={`Excluir ${cliente.nome}?`} acao={excluirCliente} />}
     </div>
   );
 }

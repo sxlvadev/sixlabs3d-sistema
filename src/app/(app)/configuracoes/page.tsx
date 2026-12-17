@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Carregando } from "@/components/Carregando";
 import { createClient } from "@/lib/supabase/server";
 import type { Configuracoes } from "@/lib/configuracoes";
 import { FormConfiguracoes } from "./FormConfiguracoes";
@@ -33,7 +34,7 @@ export default function ConfiguracoesPage() {
       <p className="mb-4 text-sm text-cinza/70">
         Parâmetros usados no cálculo de custo, preço e alertas.
       </p>
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<Carregando />}>
         <CarregarConfiguracoes />
       </Suspense>
     </div>

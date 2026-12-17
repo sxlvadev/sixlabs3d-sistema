@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Carregando } from "@/components/Carregando";
 import { io } from "next/cache";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -244,7 +245,7 @@ async function Conteudo({ searchParams }: { searchParams: Promise<{ mes?: string
 export default function RelatorioPage({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   return (
     <div className="mx-auto max-w-4xl">
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<Carregando />}>
         <Conteudo searchParams={searchParams} />
       </Suspense>
     </div>

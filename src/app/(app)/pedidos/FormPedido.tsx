@@ -6,13 +6,14 @@ import { calcularCusto, formatarTempo, precoKgItem, precoSugerido, type ParamsCu
 import type { FilamentoResumo } from "@/lib/dados";
 import { reais } from "@/lib/format";
 import { CampoTempo } from "@/components/CampoTempo";
+import { AvisoErro, BotaoSalvar, ROTULO } from "@/components/Campo";
 import { salvarPedido } from "./actions";
 import { Modelo } from "./Modelo";
 import { CampoCliente } from "./CampoCliente";
 import { CANAIS, STATUS, descreverCores, gramasPorRolo, totaisPedido, type CorExtra, type ItemPedido, type Pedido, type Variacao } from "./tipos";
 
 const campo =
-  "mt-1 w-full rounded-lg border border-zinc-300 bg-superficie px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
+  "mt-1.5 w-full rounded-md border border-zinc-300 bg-superficie px-3 py-2.5 text-base outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
 // 16px no celular: com menos que isso o iPhone dá zoom na página ao tocar no campo
 const pequeno = "w-full rounded-lg border border-zinc-300 bg-superficie px-2 py-2 text-base outline-none focus:border-roxo md:text-sm";
 
@@ -44,6 +45,8 @@ export function FormPedido({
   const [desconto, setDesconto] = useState(String(pedido?.desconto || ""));
   const [abrirAvulso, setAbrirAvulso] = useState(false);
   const rolos = filamentos.filter((f) => f.ativo);
+  // depois de um erro, os campos simples voltam com o que foi digitado (o React limpa o formulário)
+  const v = estado.valores;
 
   const custoDe = (i: Pick<ItemPedido, "peso_g" | "tempo_min" | "tempo_acabamento_min" | "filamento_id"> & { cores?: CorExtra[]; purga_g?: number }, material = "PLA") => {
     const precoKg = precoKgItem(material, i.filamento_id, i.cores ?? [], i.peso_g, filamentos, i.purga_g ?? 0);
@@ -115,25 +118,27 @@ export function FormPedido({
       <input type="hidden" name="itens" value={JSON.stringify(itens)} />
 
       <section className="space-y-4 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
-        <div className="block text-sm font-medium">
-          Cliente <span className="font-normal text-cinza/50">(opcional)</span>
+        <div>
+          <p className={ROTULO}>
+            Cliente <span className="font-normal normal-case tracking-normal text-cinza/50">(opcional)</span>
+          </p>
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <CampoCliente clientes={clientes} inicial={pedido?.cliente_id ?? null} className={campo} />
             </div>
-            <Link href="/clientes/novo" className="mt-1 flex min-h-11 items-center rounded-lg bg-roxo-claro px-3 text-sm font-medium whitespace-nowrap text-roxo">
+            <Link href="/clientes/novo" className="mt-1.5 flex min-h-11 items-center rounded-md bg-roxo-claro px-3 text-sm font-medium whitespace-nowrap text-roxo">
               + Novo
             </Link>
           </div>
         </div>
 
         <fieldset>
-          <legend className="text-sm font-medium">Canal de origem</legend>
-          <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <legend className={ROTULO}>Canal de origem</legend>
+          <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {CANAIS.map((c) => (
               <label key={c.valor} className="cursor-pointer">
-                <input type="radio" name="canal" value={c.valor} defaultChecked={(pedido?.canal ?? "whatsapp") === c.valor} className="peer sr-only" />
-                <span className="block rounded-lg border border-zinc-300 py-2.5 text-center text-sm font-medium sm:py-2 sm:text-xs peer-checked:border-roxo peer-checked:bg-roxo-claro peer-checked:text-roxo md:text-sm">
+                <input type="radio" name="canal" value={c.valor} defaultChecked={(v?.canal ?? pedido?.canal ?? "whatsapp") === c.valor} className="peer sr-only" />
+                <span className="block rounded-md border border-zinc-300 py-2.5 text-center text-sm font-medium sm:py-2 sm:text-xs peer-checked:border-roxo peer-checked:bg-roxo-claro peer-checked:text-roxo md:text-sm">
                   {c.rotulo}
                 </span>
               </label>
@@ -142,13 +147,13 @@ export function FormPedido({
         </fieldset>
 
         <div className="grid grid-cols-2 gap-3">
-          <label className="block min-w-0 text-sm font-medium">
-            Entrega
-            <input name="data_entrega" type="date" defaultValue={pedido ? (pedido.data_entrega ?? "") : entregaPadrao} className={`${campo} min-h-12 min-w-0 appearance-none`} />
+          <label className="block min-w-0">
+            <span className={ROTULO}>Entrega</span>
+            <input name="data_entrega" type="date" defaultValue={v?.data_entrega ?? (pedido ? (pedido.data_entrega ?? "") : entregaPadrao)} className={`${campo} min-h-12 min-w-0 appearance-none`} />
           </label>
-          <label className="block min-w-0 text-sm font-medium">
-            Status
-            <select name="status" defaultValue={pedido?.status ?? "orcamento"} className={`${campo} min-h-12`}>
+          <label className="block min-w-0">
+            <span className={ROTULO}>Status</span>
+            <select name="status" defaultValue={v?.status ?? pedido?.status ?? "orcamento"} className={`${campo} min-h-12`}>
               {STATUS.map((s) => (
                 <option key={s.valor} value={s.valor}>
                   {s.rotulo}
@@ -321,9 +326,9 @@ export function FormPedido({
       </section>
 
       <section className="rounded-lg bg-superficie p-4 md:p-6 border border-linha">
-        <label className="block text-sm font-medium">
-          Observações
-          <textarea name="observacoes" rows={3} defaultValue={pedido?.observacoes ?? ""} placeholder="Cores, personalização, endereço..." className={campo} />
+        <label className="block">
+          <span className={ROTULO}>Observações</span>
+          <textarea name="observacoes" rows={3} defaultValue={v?.observacoes ?? pedido?.observacoes ?? ""} placeholder="Cores, personalização, endereço..." className={campo} />
         </label>
       </section>
 
@@ -341,17 +346,15 @@ export function FormPedido({
         </div>
       )}
 
-      {estado.erro && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{estado.erro}</p>}
+      <AvisoErro texto={estado.erro} />
 
       {/* data-barra-salvar: no celular o botão do assistente sobe (novo) ou some (editar) para não cobrir esta barra */}
       <div
         data-barra-salvar={pedido ? "editar" : "novo"}
-        className="sticky bottom-[calc(3.4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex gap-2 border-t border-linha bg-cinza-claro px-4 py-2 md:bottom-4 md:mx-0 md:border-0 md:bg-transparent md:p-0"
+        className="sticky bottom-[calc(3.4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex gap-2 border-t border-linha bg-cinza-claro px-4 py-2 md:bottom-0 md:mx-0 md:px-0 md:py-3"
       >
-        <button disabled={salvando} className="flex-1 rounded-lg bg-roxo py-3 font-semibold text-white hover:bg-roxo-escuro disabled:opacity-60 md:flex-none md:shadow-lg md:px-10">
-          {salvando ? "Salvando..." : "Salvar pedido"}
-        </button>
-        <Link href="/pedidos" className="rounded-lg border border-zinc-300 bg-superficie px-5 py-3 font-medium md:shadow-lg">
+        <BotaoSalvar salvando={salvando} rotulo="Salvar pedido" className="flex-1 md:flex-none md:px-10" />
+        <Link href="/pedidos" className="flex min-h-12 items-center rounded-md border border-zinc-300 bg-superficie px-5 font-medium hover:bg-zinc-50">
           Cancelar
         </Link>
       </div>
