@@ -96,7 +96,3 @@ public/marca/          logos
 ```
 
 Convenções de código e regras de negócio detalhadas: [`CLAUDE.md`](CLAUDE.md).
-
-## Empresa
-
-SixLabs3D · CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com
