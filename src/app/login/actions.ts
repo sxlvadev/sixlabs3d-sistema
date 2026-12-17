@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { COOKIE_MANTER } from "@/lib/supabase/sessao";
 import { createClient } from "@/lib/supabase/server";
 
-export type EstadoLogin = { erro?: string };
+export type EstadoLogin = { erro?: string; email?: string };
 
 export async function entrar(
   _anterior: EstadoLogin,
@@ -13,11 +13,13 @@ export async function entrar(
 ): Promise<EstadoLogin> {
   const manter = form.get("manter") === "on";
   const supabase = await createClient({ manter });
+  const email = String(form.get("email") ?? "");
   const { error } = await supabase.auth.signInWithPassword({
-    email: String(form.get("email") ?? ""),
+    email,
     password: String(form.get("senha") ?? ""),
   });
-  if (error) return { erro: "E-mail ou senha incorretos." };
+  // devolve o e-mail para o campo não ficar vazio depois do erro
+  if (error) return { erro: "E-mail ou senha incorretos.", email };
   (await cookies()).set(COOKIE_MANTER, manter ? "1" : "0", {
     httpOnly: true,
     sameSite: "lax",
