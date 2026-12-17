@@ -7,7 +7,7 @@ import { formatarData } from "../tipos";
 import { excluirPagamento, registrarPagamento } from "./pagamentos-actions";
 
 const campo =
-  "mt-1 min-h-11 w-full min-w-0 appearance-none rounded-lg border border-zinc-300 bg-superficie px-3 py-2 text-base outline-none focus:border-roxo md:text-sm";
+  "mt-1 min-h-11 w-full min-w-0 appearance-none rounded-lg bg-superficie px-3 py-2 text-base outline-none focus:ring-2 focus:ring-roxo/40 md:text-sm";
 const texto = (v: number) => v.toFixed(2).replace(".", ",");
 
 /** Pagamentos do pedido. Gravam na hora, sem depender do "Salvar pedido". `total` é o do pedido já salvo. */
@@ -43,10 +43,10 @@ export function Pagamentos({ pedido, total, pagamentos, hoje }: { pedido: string
   const numero = Number(valor.includes(",") ? valor.replace(/\./g, "").replace(",", ".") : valor);
 
   return (
-    <section className="space-y-3 rounded-lg border border-linha bg-superficie p-4 md:p-6">
+    <section className="space-y-3 rounded-xl bg-superficie p-4 md:p-5">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-xs font-bold uppercase tracking-wide text-cinza/70">Pagamento</h2>
+          <h2 className="text-xs font-bold tracking-wider text-cinza/75 uppercase">Pagamento</h2>
           <p className={`text-lg font-bold ${falta > 0 ? "" : "text-green-700"}`}>
             {falta > 0 ? `Falta ${reais(falta)}` : total > 0 ? "Pago" : "Nada a receber"}
           </p>
@@ -56,7 +56,7 @@ export function Pagamentos({ pedido, total, pagamentos, hoje }: { pedido: string
           </p>
         </div>
         {!aberto && falta > 0 && (
-          <button type="button" onClick={abrir} className="min-h-11 shrink-0 rounded-lg bg-roxo px-4 text-sm font-semibold text-white hover:bg-roxo-escuro">
+          <button type="button" onClick={abrir} className="min-h-11 shrink-0 rounded-md bg-roxo px-4 text-sm font-bold text-white hover:bg-roxo-escuro">
             Registrar
           </button>
         )}
@@ -71,14 +71,14 @@ export function Pagamentos({ pedido, total, pagamentos, hoje }: { pedido: string
               () => setAberto(false),
             );
           }}
-          className="space-y-3 border-t border-linha pt-3"
+          className="space-y-3 rounded-[10px] bg-zinc-50 p-3"
         >
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setValor(texto(falta))} className="min-h-10 rounded-md border border-linha px-3 text-sm">
+            <button type="button" onClick={() => setValor(texto(falta))} className="min-h-10 rounded-full bg-roxo-claro px-3 text-sm font-bold text-roxo">
               Tudo · {reais(falta)}
             </button>
             {pago === 0 && (
-              <button type="button" onClick={() => setValor(texto(total / 2))} className="min-h-10 rounded-md border border-linha px-3 text-sm">
+              <button type="button" onClick={() => setValor(texto(total / 2))} className="min-h-10 rounded-full bg-roxo-claro px-3 text-sm font-bold text-roxo">
                 Sinal 50% · {reais(total / 2)}
               </button>
             )}
@@ -99,7 +99,7 @@ export function Pagamentos({ pedido, total, pagamentos, hoje }: { pedido: string
               {FORMAS.map((f) => (
                 <label key={f.valor} className="cursor-pointer">
                   <input type="radio" name="forma-pagamento" checked={forma === f.valor} onChange={() => setForma(f.valor)} className="peer sr-only" />
-                  <span className="grid min-h-10 place-items-center rounded-lg border border-zinc-300 text-xs font-medium peer-checked:border-roxo peer-checked:bg-roxo-claro peer-checked:text-roxo peer-focus-visible:outline-2 peer-focus-visible:outline-roxo">
+                  <span className="grid min-h-10 place-items-center rounded-lg bg-zinc-100 text-xs font-semibold text-cinza/75 peer-checked:bg-roxo-claro peer-checked:text-roxo peer-focus-visible:outline-2 peer-focus-visible:outline-roxo">
                     {f.rotulo}
                   </span>
                 </label>
@@ -110,7 +110,7 @@ export function Pagamentos({ pedido, total, pagamentos, hoje }: { pedido: string
             <button disabled={ocupado || !(numero > 0)} className="min-h-11 flex-1 rounded-lg bg-roxo px-4 text-sm font-semibold text-white hover:bg-roxo-escuro disabled:opacity-50">
               {ocupado ? "Registrando..." : "Registrar pagamento"}
             </button>
-            <button type="button" onClick={() => setAberto(false)} className="min-h-11 rounded-lg border border-zinc-300 px-4 text-sm font-medium">
+            <button type="button" onClick={() => setAberto(false)} className="min-h-11 rounded-lg px-4 text-sm font-semibold text-cinza/75">
               Cancelar
             </button>
           </div>
@@ -118,7 +118,7 @@ export function Pagamentos({ pedido, total, pagamentos, hoje }: { pedido: string
       )}
 
       {pagamentos.length > 0 && (
-        <ul className="divide-y divide-zinc-100 border-t border-linha text-sm">
+        <ul className="text-sm">
           {pagamentos.map((p) => (
             <li key={p.id} className="flex min-h-11 items-center gap-3">
               <span className="text-cinza/60">{formatarData(p.pago_em)}</span>

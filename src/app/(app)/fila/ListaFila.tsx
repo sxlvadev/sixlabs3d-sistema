@@ -1,7 +1,8 @@
+import { ExternalLink, ImageIcon } from "lucide-react";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { TituloBloco } from "@/components/Cabecalho";
 import { formatarTempo } from "@/lib/custos";
-import { formatarData, linkSeguro } from "../pedidos/tipos";
+import { diasEntre, formatarData, infoStatus, linkSeguro, somarDias } from "../pedidos/tipos";
 import { BotaoAvancar } from "./BotaoAvancar";
 
 export type CardFila = {
@@ -13,90 +14,168 @@ export type CardFila = {
   minutos: number;
   pronto: string;
   naoDaTempo: boolean;
+  /** minutos de impressora desde hoje: onde a barra começa e termina na linha do tempo */
+  inicio: number;
+  fim: number;
+  /** minutos além do que cabe até a entrega */
+  falta: number;
   /** algum item está sem tempo de impressão: a previsão fica otimista demais */
   semTempo: boolean;
   itens: { descricao: string; quantidade: number; cores: string; minutos: number; foto_url: string | null; link_modelo: string | null }[];
 };
 
-export function ListaFila({ fila, horasDia }: { fila: CardFila[]; horasDia: number }) {
-  if (!fila.length)
-    return <p className="rounded-lg border border-linha bg-superficie p-8 text-center text-sm text-cinza/60">Nada para imprimir. Pedidos aprovados aparecem aqui.</p>;
+const semana = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
 
+export function ListaFila({ fila, horasDia, hoje }: { fila: CardFila[]; horasDia: number; hoje: string }) {
+  if (!fila.length) return <p className="rounded-xl bg-superficie p-8 text-center text-sm text-cinza/60">Nada para imprimir. Pedidos aprovados aparecem aqui.</p>;
+
+  const porDia = horasDia * 60;
   const total = fila.reduce((s, p) => s + p.minutos, 0);
-  const apertados = fila.filter((p) => p.naoDaTempo).length;
+  const atrasados = fila.filter((p) => p.naoDaTempo);
+  const agora = fila.find((p) => p.status === "produzindo");
+  const fim = fila[fila.length - 1].pronto;
+
+  // dias da linha do tempo: até acabar a fila e mostrar as entregas (no máximo duas semanas)
+  const ultimoPrazo = Math.max(0, ...fila.map((p) => (p.data_entrega ? diasEntre(hoje, p.data_entrega) + 1 : 0)));
+  const nDias = Math.min(14, Math.max(3, Math.ceil(total / porDia), ultimoPrazo));
+  const escala = nDias * porDia;
+  const pct = (min: number) => `${Math.max(0, Math.min(100, (min / escala) * 100))}%`;
 
   return (
-    <div className="space-y-3">
-      <section className="rounded-lg border border-linha bg-superficie p-4">
-        <p className="text-2xl font-bold text-roxo">{formatarTempo(total)}</p>
-        <p className="text-sm text-cinza/70">
-          de impressão em {fila.length} {fila.length === 1 ? "pedido" : "pedidos"}. Termina por volta de <b>{formatarData(fila[fila.length - 1].pronto)}</b>.
-        </p>
-        <p className="mt-1 text-xs text-cinza/60">
-          Contando {horasDia.toLocaleString("pt-BR")}h de impressora por dia.{" "}
-          <Link href="/configuracoes" className="font-semibold text-roxo">
-            Mudar
-          </Link>
-        </p>
-        {apertados > 0 && (
-          <p className="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
-            {apertados === 1 ? "1 pedido não fica pronto" : `${apertados} pedidos não ficam prontos`} no prazo nesse ritmo.
-          </p>
-        )}
+    <div className="space-y-4">
+      <section className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <Resumo titulo="Na fila" valor={formatarTempo(total)} detalhe={`${fila.length} ${fila.length === 1 ? "pedido" : "pedidos"}`} />
+        <Resumo titulo="Termina" valor={`${semana(fim).replace(/^./, (l) => l.toUpperCase())}, ${formatarData(fim)}`} detalhe={`com ${horasDia.toLocaleString("pt-BR")}h por dia`} />
+        <Resumo titulo="Imprimindo agora" valor={agora ? `#${agora.numero}` : "—"} detalhe={agora ? agora.cliente : "nada começado"} />
+        <Resumo
+          titulo="Fora do prazo"
+          valor={String(atrasados.length)}
+          detalhe={atrasados.length ? `#${atrasados[0].numero} precisa de +${formatarTempo(atrasados[0].falta)}` : "tudo no prazo"}
+          alerta={atrasados.length > 0}
+        />
       </section>
 
-      <ol className="space-y-2">
-        {fila.map((p, n) => (
-          <li key={p.id} className={`rounded-lg border bg-superficie p-3 ${p.naoDaTempo ? "border-red-300" : "border-linha"}`}>
-            <div className="flex items-center gap-3">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-zinc-100 text-xs font-bold">{n + 1}</span>
-              <Link href={`/pedidos/${p.id}`} className="min-w-0 flex-1 py-1">
-                <span className="block truncate font-semibold">
-                  <span className="text-xs text-cinza/50">#{p.numero}</span> {p.cliente}
+      <section className="rounded-xl bg-superficie">
+        <TituloBloco>
+          Linha do tempo
+          <span className="font-medium tracking-normal text-cinza/60 normal-case max-md:hidden">barra = impressão · risco = data de entrega</span>
+        </TituloBloco>
+        <div className="grid grid-cols-[88px_1fr] gap-x-3 px-4 pt-3 pb-4 md:grid-cols-[190px_1fr]">
+          <span />
+          <div className="grid" style={{ gridTemplateColumns: `repeat(${nDias}, minmax(0, 1fr))` }}>
+            {Array.from({ length: nDias }, (_, i) => {
+              const dia = somarDias(hoje, i);
+              return (
+                <span key={dia} className={`truncate pb-1.5 pl-1 text-[10px] font-bold tracking-wide uppercase md:text-[11px] ${i === 0 ? "text-roxo" : "text-cinza/60"}`}>
+                  <span className="max-md:hidden">{semana(dia)} </span>
+                  {dia.slice(8)}
                 </span>
-                <span className="block text-xs text-cinza/60">
-                  {p.status === "produzindo" ? "Produzindo" : "Aprovado"} · {formatarTempo(p.minutos)}
-                </span>
-              </Link>
-              <BotaoAvancar id={p.id} status={p.status} />
-            </div>
-
-            <ul className="mt-2 space-y-1.5">
-              {p.itens.map((i, k) => {
-                const link = linkSeguro(i.link_modelo);
-                return (
-                  <li key={k} className="flex items-center gap-2 text-sm">
-                    {i.foto_url && (
-                      <a href={i.foto_url} target="_blank" rel="noopener noreferrer" className="shrink-0">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={i.foto_url} alt={`Foto: ${i.descricao}`} loading="lazy" className="size-12 rounded-md border border-linha object-cover" />
-                      </a>
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className="block wrap-anywhere">
-                        {i.quantidade}× {i.descricao}
+              );
+            })}
+          </div>
+          {fila.map((p) => {
+            const prazo = p.data_entrega ? Math.max(0, diasEntre(hoje, p.data_entrega) + 1) * porDia : null;
+            return (
+              <div key={p.id} className="contents">
+                <Link href={`/pedidos/${p.id}`} className="truncate py-3 text-[13px] font-semibold hover:text-roxo">
+                  <span className="text-cinza/60">#{p.numero}</span> {p.cliente}
+                </Link>
+                <div
+                  className="relative h-11"
+                  style={{ backgroundImage: "linear-gradient(90deg, var(--color-zinc-100) 1px, transparent 1px)", backgroundSize: `${100 / nDias}% 100%` }}
+                >
+                  <div
+                    className={`absolute top-3 flex h-5 items-center overflow-hidden rounded px-2 text-[11px] font-bold whitespace-nowrap ${
+                      p.naoDaTempo ? "bg-cinza text-cinza-claro" : p.status === "produzindo" ? "bg-roxo text-white" : "bg-amber-400 text-white"
+                    }`}
+                    style={{ left: pct(p.inicio), width: `max(4px, ${pct(p.fim - p.inicio)})` }}
+                    title={formatarTempo(p.minutos)}
+                  >
+                    {formatarTempo(p.minutos)}
+                  </div>
+                  {prazo !== null && prazo <= escala && (
+                    <>
+                      <div className={`absolute top-1 bottom-1 w-0.5 ${p.naoDaTempo ? "bg-roxo" : "bg-cinza/60"}`} style={{ left: pct(prazo) }} />
+                      <span
+                        className={`absolute top-0 -ml-1 -translate-x-full text-[10px] font-bold ${p.naoDaTempo ? "text-roxo" : "text-cinza/75"}`}
+                        style={{ left: pct(prazo) }}
+                      >
+                        {formatarData(p.data_entrega)}
                       </span>
-                      <span className="block text-xs text-cinza/60">{[i.minutos ? formatarTempo(i.minutos) : "sem tempo", i.cores].filter(Boolean).join(" · ")}</span>
-                    </span>
-                    {link && (
-                      <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`Abrir modelo de ${i.descricao}`} className="grid size-11 shrink-0 place-items-center rounded-lg bg-roxo-claro text-roxo">
-                        <ExternalLink className="size-4" strokeWidth={2} aria-hidden />
-                      </a>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
-            <div className="mt-2 border-t border-linha pt-2 text-xs">
-              <p className={p.naoDaTempo ? "font-semibold text-red-600" : "text-cinza/60"}>
-                Impresso até {formatarData(p.pronto)} · {p.data_entrega ? `entrega ${formatarData(p.data_entrega)}` : "sem data de entrega"}
-              </p>
-              {p.semTempo && <p className="font-semibold text-amber-800">Preencha o tempo de impressão para a previsão ficar certa.</p>}
-            </div>
-          </li>
-        ))}
-      </ol>
+      <section className="rounded-xl bg-superficie pb-1">
+        <TituloBloco>Ordem de impressão</TituloBloco>
+        <ol>
+          {fila.map((p, n) => {
+            const st = infoStatus(p.status);
+            const foto = p.itens.find((i) => i.foto_url)?.foto_url;
+            const links = p.itens.map((i) => ({ d: i.descricao, url: linkSeguro(i.link_modelo) })).filter((l) => l.url);
+            return (
+              <li key={p.id} className={`flex flex-wrap items-center gap-x-3.5 gap-y-2 px-4 py-3.5 md:flex-nowrap ${p.naoDaTempo ? "bg-roxo-claro/60" : ""}`}>
+                <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-extrabold ${n === 0 ? "bg-roxo text-white" : "bg-zinc-100"}`}>{n + 1}</span>
+                {foto ? (
+                  <a href={foto} target="_blank" rel="noopener noreferrer" className="shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={foto} alt={`Foto do pedido #${p.numero}`} loading="lazy" className="size-13 rounded-md object-cover" />
+                  </a>
+                ) : (
+                  <span className="grid size-13 shrink-0 place-items-center rounded-md bg-zinc-50 text-cinza/50" aria-hidden>
+                    <ImageIcon className="size-5" strokeWidth={1.8} />
+                  </span>
+                )}
+                <Link href={`/pedidos/${p.id}`} className="min-w-0 flex-1 basis-40">
+                  <span className="flex flex-wrap items-center gap-x-1.5 text-sm font-bold">
+                    <span className="text-cinza/60">#{p.numero}</span> {p.cliente}
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.cor}`}>{st.rotulo}</span>
+                  </span>
+                  <span className="mt-0.5 block text-[13px] wrap-anywhere text-cinza/75">
+                    {p.itens.map((i) => `${i.quantidade}× ${i.descricao}${i.cores ? ` (${i.cores})` : ""}`).join(" · ")}
+                  </span>
+                  <span className={`mt-0.5 block text-xs ${p.naoDaTempo ? "font-bold text-red-600" : "text-cinza/60"}`}>
+                    {formatarTempo(p.minutos)} · {p.pronto === hoje ? "Pronto hoje" : "Pronto"} {formatarData(p.pronto)} ·{" "}
+                    {p.data_entrega ? `entrega ${formatarData(p.data_entrega)}` : "sem data de entrega"}
+                    {p.naoDaTempo && ": não dá tempo nesse ritmo"}
+                  </span>
+                  {p.semTempo && <span className="mt-0.5 block text-xs font-semibold text-amber-800">Preencha o tempo de impressão para a previsão ficar certa.</span>}
+                </Link>
+                <div className="ml-auto flex shrink-0 items-start gap-2">
+                  {links.map((l) => (
+                    <a
+                      key={l.url}
+                      href={l.url!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Abrir modelo de ${l.d}`}
+                      className="grid size-11 place-items-center rounded-md bg-roxo-claro text-roxo"
+                    >
+                      <ExternalLink className="size-4" strokeWidth={2} aria-hidden />
+                    </a>
+                  ))}
+                  <BotaoAvancar id={p.id} status={p.status} />
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+function Resumo({ titulo, valor, detalhe, alerta }: { titulo: string; valor: string; detalhe: string; alerta?: boolean }) {
+  return (
+    <div className="min-w-0 rounded-lg bg-superficie px-4 py-3.5">
+      <p className="text-[11px] font-bold tracking-wider text-cinza/75 uppercase">{titulo}</p>
+      <p className={`mt-1 truncate text-xl font-extrabold md:text-[22px] ${alerta ? "text-red-600" : ""}`}>{valor}</p>
+      <p className={`truncate text-xs ${alerta ? "font-bold text-red-600" : "text-cinza/60"}`}>{detalhe}</p>
     </div>
   );
 }

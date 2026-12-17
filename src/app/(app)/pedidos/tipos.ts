@@ -1,12 +1,13 @@
 import { Camera, Circle, MessageCircle, ShoppingBag } from "lucide-react";
 
 export const STATUS = [
-  { valor: "orcamento", rotulo: "Orçamento", cor: "bg-zinc-100 text-cinza" },
-  { valor: "aprovado", rotulo: "Aprovado", cor: "bg-blue-100 text-blue-800" },
+  // tons de roxo e cinza: quanto mais perto de entregar, mais forte
+  { valor: "orcamento", rotulo: "Orçamento", cor: "bg-zinc-100 text-cinza/75" },
+  { valor: "aprovado", rotulo: "Aprovado", cor: "bg-zinc-100 text-cinza" },
   { valor: "produzindo", rotulo: "Produzindo", cor: "bg-roxo-claro text-roxo" },
-  { valor: "acabamento", rotulo: "Acabamento", cor: "bg-amber-100 text-amber-800" },
-  { valor: "pronto", rotulo: "Pronto", cor: "bg-green-100 text-green-800" },
-  { valor: "entregue", rotulo: "Entregue", cor: "bg-zinc-200 text-cinza/70" },
+  { valor: "acabamento", rotulo: "Acabamento", cor: "bg-roxo-claro text-roxo" },
+  { valor: "pronto", rotulo: "Pronto", cor: "bg-roxo text-white" },
+  { valor: "entregue", rotulo: "Entregue", cor: "bg-transparent text-cinza/60" },
 ] as const;
 export type Status = (typeof STATUS)[number]["valor"];
 

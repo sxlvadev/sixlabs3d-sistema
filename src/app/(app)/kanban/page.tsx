@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { descreverCores, diaDe, hojeISO, somarDias, totaisPedido } from "../pedidos/tipos";
 import { faltaReceber, lerPagos } from "../pedidos/pagamentos";
 import { Quadro, type CardPedido } from "./Quadro";
+import { BotaoNovo, Cabecalho } from "@/components/Cabecalho";
 
 type LinhaKanban = {
   id: string;
@@ -84,19 +84,17 @@ async function Carregar() {
 
 export default function KanbanPage() {
   return (
-    <div>
-      <div className="mb-3 flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold">Kanban</h1>
-          <p className="text-xs text-cinza/60">Arraste os cards (no celular, segure um instante) ou use as setas</p>
-        </div>
-        <Link href="/pedidos/novo" className="shrink-0 rounded-lg bg-roxo px-4 py-2 whitespace-nowrap text-sm font-semibold text-white hover:bg-roxo-escuro">
-          + Pedido
-        </Link>
-      </div>
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
-        <Carregar />
-      </Suspense>
-    </div>
+    <Suspense
+      fallback={
+        <>
+          <Cabecalho titulo="Kanban">
+            <BotaoNovo />
+          </Cabecalho>
+          <p className="text-sm text-cinza/60">Carregando...</p>
+        </>
+      }
+    >
+      <Carregar />
+    </Suspense>
   );
 }

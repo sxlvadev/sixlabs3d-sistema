@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { Suspense } from "react";
-import CardImpressora from "@/components/CardImpressora";
+import { Cabecalho } from "@/components/Cabecalho";
 import { lerConfiguracoes } from "@/lib/dados";
 import { createClient } from "@/lib/supabase/server";
 import { hojeISO } from "../pedidos/tipos";
@@ -10,17 +11,37 @@ async function Carregar() {
   const supabase = await createClient();
   const config = await lerConfiguracoes();
   const horasDia = Number(config.horas_impressao_dia) || 12;
-  const fila = await lerFila(supabase, horasDia, hojeISO());
-  if (!fila) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar a fila.</p>;
-  return <ListaFila fila={fila} horasDia={horasDia} />;
+  const hoje = hojeISO();
+  const fila = await lerFila(supabase, horasDia, hoje);
+  return (
+    <>
+      <Cabecalho
+        titulo="Fila de impressão"
+        resumo={
+          <>
+            Contando {horasDia.toLocaleString("pt-BR")}h de impressora por dia ·{" "}
+            <Link href="/configuracoes" className="font-semibold text-roxo">
+              mudar
+            </Link>
+          </>
+        }
+      />
+      {fila ? <ListaFila fila={fila} horasDia={horasDia} hoje={hoje} /> : <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar a fila.</p>}
+    </>
+  );
 }
 
 export default function FilaPage() {
   return (
-    <div className="mx-auto max-w-2xl space-y-3">
-      <h1 className="text-xl font-bold">Fila de impressão</h1>
-      <CardImpressora />
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+    <div className="mx-auto max-w-[1120px]">
+      <Suspense
+        fallback={
+          <>
+            <Cabecalho titulo="Fila de impressão" />
+            <p className="text-sm text-cinza/60">Carregando...</p>
+          </>
+        }
+      >
         <Carregar />
       </Suspense>
     </div>

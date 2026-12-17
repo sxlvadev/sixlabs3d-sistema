@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { reais } from "@/lib/format";
 import { formatarTempo } from "@/lib/custos";
+import { Cabecalho, TituloBloco } from "@/components/Cabecalho";
 import { CANAIS, diaDe, diasEntre, gramasItem, hojeISO, minutosImpressao, porBandeja, totaisPedido } from "../pedidos/tipos";
 
 type Linha = {
@@ -111,107 +112,108 @@ async function Relatorio({ mes }: { mes: string }) {
   const canais = CANAIS.map((c) => {
     const lista = atual.filter((p) => p.canal === c.valor);
     return { ...c, qtd: lista.length, total: lista.reduce((s, p) => s + p.total, 0) };
-  }).filter((c) => c.qtd > 0).sort((a, b) => b.total - a.total);
+  }).sort((a, b) => b.total - a.total);
 
+  const nomeAnt = MESES_LONGOS[Number(anterior.mes.slice(5, 7)) - 1];
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-linha bg-linha md:grid-cols-4">
-        <Numero titulo="Faturamento" valor={reais(r.total)} detalhe={variacao(r.total, anterior.total)} destaque />
+      <section className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <Numero titulo="Faturamento" valor={reais(r.total)} detalhe={variacao(r.total, anterior.total, nomeAnt)} destaque />
         <Numero titulo="Lucro" valor={reais(r.lucro)} detalhe={r.total > 0 ? `${Math.round((r.lucro / r.total) * 100)}% do faturado` : "—"} />
-        <Numero titulo="Pedidos entregues" valor={String(r.qtd)} detalhe={variacao(r.qtd, anterior.qtd)} />
-        <Numero titulo="Ticket médio" valor={reais(ticket)} detalhe={variacao(ticket, ticketAnt)} />
-      </div>
+        <Numero titulo="Entregues" valor={String(r.qtd)} detalhe={`${anterior.qtd} em ${nomeAnt}`} />
+        <Numero titulo="Ticket médio" valor={reais(ticket)} detalhe={variacao(ticket, ticketAnt, nomeAnt)} />
+      </section>
 
-      <Bloco titulo="Últimos 6 meses">
-        <div className="flex h-44 items-end gap-2 px-3 pt-4 pb-2" role="list">
-          {porMes.map((m) => (
-            <Link
-              key={m.mes}
-              href={`/relatorio?mes=${m.mes}`}
-              role="listitem"
-              aria-label={`${rotuloMes(m.mes, true)}: ${reais(m.total)}, lucro ${reais(m.lucro)}, ${m.qtd} pedidos`}
-              className="group flex h-full flex-1 flex-col items-center justify-end gap-1"
-            >
-              <span className="text-[10px] font-semibold tabular-nums text-cinza/60">{m.total ? reais(m.total).replace(",00", "") : ""}</span>
-              <div className="relative w-full max-w-12 overflow-hidden rounded-t bg-roxo/15" style={{ height: `${Math.max((m.total / maior) * 100, m.total ? 3 : 1)}%` }}>
-                <div className={`absolute inset-x-0 bottom-0 ${m.mes === mes ? "bg-roxo" : "bg-roxo/50 group-hover:bg-roxo/70"}`} style={{ height: m.total ? `${Math.max((m.lucro / m.total) * 100, 0)}%` : 0 }} />
-              </div>
-              <span className={`text-[11px] ${m.mes === mes ? "font-bold text-roxo" : "text-cinza/60"}`}>{rotuloMes(m.mes)}</span>
-            </Link>
-          ))}
+      <section className="rounded-xl bg-superficie">
+        <TituloBloco>
+          Últimos 6 meses
+          <span className="flex gap-3.5 font-medium tracking-normal text-cinza/60 normal-case">
+            <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-xs bg-roxo" />lucro</span>
+            <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-xs bg-roxo-claro" />custo</span>
+          </span>
+        </TituloBloco>
+        <div className="flex h-[220px] items-end gap-3 px-4 pt-5 pb-3 md:gap-6 md:px-6" role="list">
+          {porMes.map((m) => {
+            const atualMes = m.mes === mes;
+            return (
+              <Link
+                key={m.mes}
+                href={`/relatorio?mes=${m.mes}`}
+                role="listitem"
+                aria-label={`${rotuloMes(m.mes, true)}: ${reais(m.total)}, lucro ${reais(m.lucro)}, ${m.qtd} pedidos`}
+                className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5"
+              >
+                <span className={`text-[11px] font-bold whitespace-nowrap md:text-xs ${atualMes ? "text-roxo" : "text-cinza/60"}`}>{m.total ? reais(m.total).replace(",00", "") : "—"}</span>
+                <span
+                  className="flex w-full max-w-16 flex-col overflow-hidden rounded-t group-hover:brightness-110"
+                  style={{ height: `${Math.max((m.total / maior) * 100, 2)}%` }}
+                >
+                  <span className="flex-1 bg-roxo-claro" />
+                  <span className="bg-roxo" style={{ height: m.total ? `${Math.max((m.lucro / m.total) * 100, 0)}%` : 0 }} />
+                </span>
+                <span className={`text-xs capitalize ${atualMes ? "font-extrabold text-roxo" : "font-medium text-cinza/60"}`}>{MESES[Number(m.mes.slice(5, 7)) - 1]}</span>
+              </Link>
+            );
+          })}
         </div>
-        <p className="flex gap-4 border-t border-linha px-3 py-2 text-[11px] text-cinza/60">
-          <span className="flex items-center gap-1"><i className="size-2.5 rounded-sm bg-roxo/15" />Faturamento</span>
-          <span className="flex items-center gap-1"><i className="size-2.5 rounded-sm bg-roxo" />Parte que é lucro</span>
-          <span className="ml-auto">Toque num mês para ver</span>
-        </p>
-      </Bloco>
+      </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Bloco titulo="Produção">
-          <dl className="divide-y divide-zinc-100 text-sm">
+      <div className="flex flex-wrap gap-4">
+        <section className="flex-[1_1_320px] rounded-xl bg-superficie pb-2">
+          <TituloBloco>Produção</TituloBloco>
+          <dl className="text-sm">
             <Item rotulo="Horas de impressão" valor={formatarTempo(Math.round(minutos))} />
             <Item rotulo="Filamento gasto" valor={gramas >= 1000 ? `${(gramas / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} kg` : `${Math.round(gramas)} g`} />
             <Item rotulo="Custo do filamento" valor={reais(filamentoR$)} />
-            <Item rotulo="Tempo médio até a entrega" valor={prazoMedio == null ? "—" : `${prazoMedio.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} dia(s)`} />
+            <Item rotulo="Tempo médio até a entrega" valor={prazoMedio == null ? "—" : `${prazoMedio.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${prazoMedio === 1 ? "dia" : "dias"}`} />
           </dl>
-          <p className="border-t border-linha px-3 py-2 text-[11px] text-cinza/50">Pelos pesos e tempos dos itens dos pedidos entregues no mês. Tempo até a entrega: da criação do pedido até marcar Entregue.</p>
-        </Bloco>
+          <p className="px-4 pt-1 text-[11px] text-cinza/50">Pelos pesos e tempos dos itens entregues no mês. Tempo até a entrega: da criação do pedido até marcar Entregue.</p>
+        </section>
 
-        <Bloco titulo="Canais">
-          {canais.length ? (
-            <ul className="divide-y divide-zinc-100 text-sm">
-              {canais.map((c) => (
-                <li key={c.valor} className="px-3 py-2">
-                  <div className="flex justify-between gap-2">
-                    <span>{c.rotulo} <span className="text-xs text-cinza/50">· {c.qtd} pedido(s)</span></span>
-                    <b className="tabular-nums">{reais(c.total)}</b>
-                  </div>
-                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-zinc-100">
-                    <div className="h-full rounded-full bg-roxo" style={{ width: `${r.total ? (c.total / r.total) * 100 : 0}%` }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="px-3 py-3 text-sm text-cinza/50">Nenhum pedido entregue no mês.</p>
-          )}
-        </Bloco>
+        <section className="flex-[1_1_320px] rounded-xl bg-superficie pb-2">
+          <TituloBloco>Canais</TituloBloco>
+          <ul className="text-sm">
+            {canais.map((c) => (
+              <li key={c.valor} className="px-4 py-[11px]">
+                <div className="flex justify-between gap-2">
+                  <span>
+                    {c.rotulo} <span className="text-xs text-cinza/60">· {c.qtd === 1 ? "1 pedido" : c.qtd ? `${c.qtd} pedidos` : "0"}</span>
+                  </span>
+                  <b>{reais(c.total)}</b>
+                </div>
+                <div className="mt-1.5 h-1.5 rounded-full bg-zinc-100">
+                  <div className="h-full rounded-full bg-roxo" style={{ width: `${r.total ? (c.total / r.total) * 100 : 0}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </div>
   );
 }
 
-function variacao(atual: number, antes: number) {
-  if (!antes) return atual ? "sem base no mês anterior" : "—";
+function variacao(atual: number, antes: number, nomeAnt: string) {
+  if (!antes) return atual ? `sem base em ${nomeAnt}` : "—";
   const p = Math.round(((atual - antes) / antes) * 100);
-  return `${p > 0 ? "+" : ""}${p}% vs. mês anterior`;
+  return `${p > 0 ? "↑" : p < 0 ? "↓" : "="} ${Math.abs(p)}% vs. ${nomeAnt}`;
 }
 
 function Numero({ titulo, valor, detalhe, destaque }: { titulo: string; valor: string; detalhe: string; destaque?: boolean }) {
   return (
-    <div className="h-full bg-superficie p-3 md:p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-cinza/55">{titulo}</p>
-      <p className={`mt-1 text-xl font-bold tabular-nums md:text-2xl ${destaque ? "text-roxo" : "text-cinza"}`}>{valor}</p>
-      <p className="text-[11px] text-cinza/50">{detalhe}</p>
+    <div className="min-w-0 rounded-lg bg-superficie px-4 py-3.5">
+      <p className="text-[11px] font-bold tracking-wider text-cinza/75 uppercase">{titulo}</p>
+      <p className={`mt-1 truncate text-xl font-extrabold md:text-[22px] ${destaque ? "text-roxo" : ""}`}>{valor}</p>
+      <p className="text-xs text-cinza/60">{detalhe}</p>
     </div>
-  );
-}
-
-function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
-  return (
-    <section className="overflow-hidden rounded-lg border border-linha bg-superficie">
-      <h2 className="border-b border-linha px-3 py-2 text-xs font-bold uppercase tracking-wide text-cinza/70">{titulo}</h2>
-      {children}
-    </section>
   );
 }
 
 function Item({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
-    <div className="flex justify-between px-3 py-2">
-      <dt className="text-cinza/70">{rotulo}</dt>
-      <dd className="font-semibold tabular-nums">{valor}</dd>
+    <div className="flex justify-between gap-3 px-4 py-[11px]">
+      <dt className="text-cinza/75">{rotulo}</dt>
+      <dd className="font-bold">{valor}</dd>
     </div>
   );
 }
@@ -219,24 +221,34 @@ function Item({ rotulo, valor }: { rotulo: string; valor: string }) {
 async function Conteudo({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const pedido = (await searchParams).mes ?? "";
   await io(); // "hoje" muda a cada requisição
-  const hoje = hojeISO().slice(0, 7);
+  const hojeDia = hojeISO();
+  const hoje = hojeDia.slice(0, 7);
   const mes = /^\d{4}-\d{2}$/.test(pedido) && pedido <= hoje ? pedido : hoje;
-  const botao = "grid size-10 place-items-center rounded-md border border-linha bg-superficie text-cinza/70 hover:bg-zinc-50";
+  const nome = MESES_LONGOS[Number(mes.slice(5, 7)) - 1];
+  const diasNoMes = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).getUTCDate();
+  const botao = "grid size-10 place-items-center rounded-md text-cinza/75 hover:bg-zinc-50";
   return (
     <>
-      <div className="mb-4 flex items-center gap-2">
-        <h1 className="flex-1 text-xl font-bold first-letter:uppercase">{rotuloMes(mes, true)}</h1>
-        <Link href={`/relatorio?mes=${somarMeses(mes, -1)}`} aria-label="Mês anterior" className={botao}>
-          <ChevronLeft className="size-4" strokeWidth={2} />
-        </Link>
-        {mes < hoje ? (
-          <Link href={`/relatorio?mes=${somarMeses(mes, 1)}`} aria-label="Próximo mês" className={botao}>
-            <ChevronRight className="size-4" strokeWidth={2} />
+      <Cabecalho
+        titulo="Relatório"
+        resumo={mes === hoje ? `Pedidos entregues no mês · ${nome} ainda em andamento (${Number(hojeDia.slice(8))} de ${diasNoMes} dias)` : `Pedidos entregues em ${nome}`}
+      >
+        <div className="flex items-center gap-1 rounded-lg bg-superficie p-[3px]">
+          <Link href={`/relatorio?mes=${somarMeses(mes, -1)}`} aria-label="Mês anterior" className={botao}>
+            <ChevronLeft className="size-4" strokeWidth={2.5} />
           </Link>
-        ) : (
-          <span className={`${botao} opacity-40`} aria-hidden><ChevronRight className="size-4" strokeWidth={2} /></span>
-        )}
-      </div>
+          <span className="px-2 text-sm font-bold first-letter:uppercase">{rotuloMes(mes, true)}</span>
+          {mes < hoje ? (
+            <Link href={`/relatorio?mes=${somarMeses(mes, 1)}`} aria-label="Próximo mês" className={botao}>
+              <ChevronRight className="size-4" strokeWidth={2.5} />
+            </Link>
+          ) : (
+            <span className={`${botao} opacity-40`} aria-hidden>
+              <ChevronRight className="size-4" strokeWidth={2.5} />
+            </span>
+          )}
+        </div>
+      </Cabecalho>
       <Relatorio mes={mes} />
     </>
   );
@@ -244,8 +256,15 @@ async function Conteudo({ searchParams }: { searchParams: Promise<{ mes?: string
 
 export default function RelatorioPage({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   return (
-    <div className="mx-auto max-w-4xl">
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+    <div className="mx-auto max-w-[1120px]">
+      <Suspense
+        fallback={
+          <>
+            <Cabecalho titulo="Relatório" />
+            <p className="text-sm text-cinza/60">Carregando...</p>
+          </>
+        }
+      >
         <Conteudo searchParams={searchParams} />
       </Suspense>
     </div>

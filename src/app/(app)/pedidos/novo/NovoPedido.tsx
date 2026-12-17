@@ -31,9 +31,9 @@ export function NovoPedido(props: Props) {
   }, []);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {rascunho && (
-        <div className="flex items-start gap-2 rounded-lg border border-roxo/30 bg-roxo-claro px-3 py-2.5 text-sm text-roxo">
+        <div className="flex items-start gap-2.5 rounded-[10px] bg-roxo-claro px-3.5 py-3 text-sm text-roxo">
           <Sparkles className="mt-0.5 size-4 shrink-0" strokeWidth={2} aria-hidden />
           <div>
             <b>Montado pelo assistente.</b> Confira tudo antes de salvar.

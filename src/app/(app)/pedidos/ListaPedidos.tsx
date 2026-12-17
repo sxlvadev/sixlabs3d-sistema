@@ -1,10 +1,11 @@
 "use client";
 
-import { Icone } from "@/components/Icone";
 import Link from "next/link";
 import { useState } from "react";
+import { Search } from "lucide-react";
 import { reais } from "@/lib/format";
-import { STATUS, diasEntre, estaAtrasado, haDias, formatarData, infoCanal, infoStatus } from "./tipos";
+import { BotaoNovo, Cabecalho } from "@/components/Cabecalho";
+import { chaveNome, diasEntre, estaAtrasado, haDias, formatarData, infoCanal, infoStatus } from "./tipos";
 
 export type LinhaPedido = {
   id: string;
@@ -18,105 +19,177 @@ export type LinhaPedido = {
   lucro: number;
   /** quanto falta receber; null se os pagamentos ainda não existem no banco */
   falta: number | null;
+  /** quanto já foi pago */
+  pago: number;
   qtdItens: number;
+  /** "2× Vaso · 1× Placa" */
+  itens: string;
 };
 
-export function ListaPedidos({ pedidos, hoje, filtroInicial = "abertos" }: { pedidos: LinhaPedido[]; hoje: string; filtroInicial?: string }) {
+/** filtros aceitos também pela URL (?filtro=...) */
+const FILTROS = ["abertos", "atrasados", "areceber", "orcamento", "todos"];
+
+const plural = (n: number, palavra: string) => `${n} ${palavra}${n === 1 ? "" : "s"}`;
+
+export function ListaPedidos({ pedidos, hoje, filtroInicial }: { pedidos: LinhaPedido[]; hoje: string; filtroInicial?: string }) {
   // padrão: tudo que ainda não foi entregue
-  const [filtro, setFiltro] = useState(filtroInicial);
-  const visiveis = pedidos.filter((p) =>
-    filtro === "abertos" ? p.status !== "entregue" : filtro === "atrasados" ? estaAtrasado(p, hoje) : filtro === "areceber" ? !!p.falta : filtro === "todos" || p.status === filtro,
-  );
+  const [filtro, setFiltro] = useState(FILTROS.includes(filtroInicial ?? "") ? filtroInicial! : "abertos");
+  const [busca, setBusca] = useState("");
+
+  const abertos = pedidos.filter((p) => p.status !== "entregue");
+  const atrasados = pedidos.filter((p) => estaAtrasado(p, hoje));
   const devendo = pedidos.filter((p) => p.falta);
-  const atrasados = pedidos.filter((p) => estaAtrasado(p, hoje)).length;
+  const orcamentos = pedidos.filter((p) => p.status === "orcamento");
+  const aFaturar = abertos.reduce((s, p) => s + p.total, 0);
+  const aReceber = devendo.reduce((s, p) => s + (p.falta ?? 0), 0);
+
+  const grupos: Record<string, LinhaPedido[]> = { abertos, atrasados, areceber: devendo, orcamento: orcamentos, todos: pedidos };
+  const termo = chaveNome(busca);
+  const visiveis = (grupos[filtro] ?? abertos).filter(
+    (p) => !termo || chaveNome(`${p.numero} ${p.cliente} ${p.itens}`).includes(termo),
+  );
+
+  const chips = [
+    { valor: "abertos", rotulo: "Em aberto", n: abertos.length },
+    { valor: "atrasados", rotulo: "Atrasados", n: atrasados.length },
+    { valor: "areceber", rotulo: "A receber", n: devendo.length },
+    { valor: "orcamento", rotulo: "Orçamentos", n: orcamentos.length },
+    { valor: "todos", rotulo: "Todos", n: pedidos.length },
+  ];
 
   return (
-    <div className="space-y-3">
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
-        <Chip ativo={filtro === "abertos"} onClick={() => setFiltro("abertos")}>Em aberto</Chip>
-        {atrasados > 0 && (
-          <Chip ativo={filtro === "atrasados"} onClick={() => setFiltro("atrasados")} alerta>
-            Atrasados ({atrasados})
-          </Chip>
+    <>
+      <Cabecalho titulo="Pedidos" resumo={`${abertos.length} em aberto · ${reais(aFaturar)} a faturar`}>
+        <BotaoNovo />
+      </Cabecalho>
+
+      <div className="space-y-4">
+        <section className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <Resumo titulo="Em aberto" valor={String(abertos.length)} />
+          <Resumo titulo="A faturar" valor={reais(aFaturar)} />
+          <Resumo titulo="A receber" valor={reais(aReceber)} roxo={aReceber > 0} />
+          <Resumo titulo="Atrasados" valor={String(atrasados.length)} roxo={atrasados.length > 0} />
+        </section>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label className="flex min-h-[42px] flex-[1_1_260px] items-center gap-2 rounded-md bg-superficie px-3 text-cinza/60">
+            <Search className="size-4 shrink-0" strokeWidth={2} aria-hidden />
+            <input
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Buscar cliente, número ou peça"
+              aria-label="Buscar pedido"
+              className="min-w-0 flex-1 bg-transparent text-sm text-cinza outline-none"
+            />
+          </label>
+          <div className="-mx-4 flex max-w-[calc(100%+2rem)] gap-0.5 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:max-w-full md:px-0">
+            <div className="flex shrink-0 gap-0.5 rounded-lg bg-superficie p-[3px]">
+              {chips.map((c) => (
+                <button
+                  key={c.valor}
+                  type="button"
+                  onClick={() => setFiltro(c.valor)}
+                  aria-pressed={filtro === c.valor}
+                  className={`min-h-9 rounded-md px-3 text-[13px] font-semibold whitespace-nowrap ${
+                    filtro === c.valor ? "bg-roxo-claro text-roxo" : "text-cinza/75 hover:text-cinza"
+                  }`}
+                >
+                  {c.rotulo} <span className="opacity-70">{c.n}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {visiveis.length === 0 ? (
+          <p className="rounded-xl bg-superficie p-8 text-center text-sm text-cinza/60">
+            {pedidos.length === 0 ? "Nenhum pedido ainda." : busca ? "Nenhum pedido com essa busca." : "Nenhum pedido neste filtro."}
+          </p>
+        ) : (
+          <section className="overflow-hidden rounded-xl bg-superficie">
+            {/* cabeçalho da tabela só no computador; no celular cada pedido vira um cartão */}
+            <div className="grid grid-cols-[56px_minmax(0,1.6fr)_120px_110px_1fr_110px] gap-3 px-4 pt-3.5 pb-1.5 text-[11px] font-bold tracking-wider text-cinza/60 uppercase max-lg:hidden">
+              <span>Nº</span>
+              <span>Cliente e itens</span>
+              <span>Entrega</span>
+              <span>Status</span>
+              <span>Recebido</span>
+              <span className="text-right">Total</span>
+            </div>
+            {visiveis.map((p) => (
+              <Linha key={p.id} p={p} hoje={hoje} />
+            ))}
+          </section>
         )}
-        {(devendo.length > 0 || filtro === "areceber") && (
-          <Chip ativo={filtro === "areceber"} onClick={() => setFiltro("areceber")}>
-            A receber ({devendo.length})
-          </Chip>
-        )}
-        {STATUS.map((s) => (
-          <Chip key={s.valor} ativo={filtro === s.valor} onClick={() => setFiltro(s.valor)}>
-            {s.rotulo}
-          </Chip>
-        ))}
-        <Chip ativo={filtro === "todos"} onClick={() => setFiltro("todos")}>Todos</Chip>
       </div>
+    </>
+  );
+}
 
-      {filtro === "areceber" && devendo.length > 0 && (
-        <p className="text-sm text-cinza/70">
-          Falta receber <b className="text-cinza">{reais(devendo.reduce((s, p) => s + (p.falta ?? 0), 0))}</b> de pedidos aprovados ou entregues.
-        </p>
-      )}
-
-      {visiveis.length === 0 && (
-        <p className="rounded-lg bg-superficie p-8 text-center text-sm text-cinza/60 border border-linha">
-          {pedidos.length === 0 ? "Nenhum pedido ainda." : "Nenhum pedido neste filtro."}
-        </p>
-      )}
-
-      <ul className="space-y-2">
-        {visiveis.map((p) => {
-          const st = infoStatus(p.status);
-          const atrasado = estaAtrasado(p, hoje);
-          return (
-            <li key={p.id}>
-              <Link
-                href={`/pedidos/${p.id}`}
-                className={`block rounded-lg border bg-superficie p-3 transition-colors hover:border-zinc-400 ${atrasado ? "border-red-300" : "border-linha"}`}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-cinza/50">#{p.numero}</span>
-                  <span className="min-w-0 flex-1 truncate font-semibold">{p.cliente}</span>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.cor}`}>{st.rotulo}</span>
-                </div>
-                <div className="mt-1 flex items-end justify-between gap-3 text-sm text-cinza/70">
-                  <span className="min-w-0">
-                    <span className="flex items-center gap-1.5 whitespace-nowrap">
-                      <Icone i={infoCanal(p.canal).icone} className="size-3.5 shrink-0" /> {p.qtdItens} {p.qtdItens === 1 ? "item" : "itens"} ·{" "}
-                      <span className={atrasado ? "font-bold text-red-600" : ""}>
-                        {formatarData(p.data_entrega)}
-                        {atrasado && " · atrasado"}
-                      </span>
-                    </span>
-                    {p.status !== "orcamento" && p.falta != null && (
-                      <span className={`block text-xs font-semibold ${p.falta ? "text-amber-800" : "text-green-700"}`}>{p.falta ? `Falta receber ${reais(p.falta)}` : "Pago"}</span>
-                    )}
-                    {p.status === "orcamento" && <span className="block text-xs text-cinza/50">criado {haDias(diasEntre(p.criado, hoje))}</span>}
-                  </span>
-                  <span className="shrink-0 text-right whitespace-nowrap">
-                    <b className="text-cinza">{reais(p.total)}</b>
-                    <span className={`block text-[11px] ${p.lucro < 0 ? "text-red-600" : "text-green-700"}`}>lucro {reais(p.lucro)}</span>
-                  </span>
-                </div>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+function Resumo({ titulo, valor, roxo }: { titulo: string; valor: string; roxo?: boolean }) {
+  return (
+    <div className="rounded-lg bg-superficie px-4 py-3.5">
+      <p className="text-[11px] font-bold tracking-wider text-cinza/75 uppercase">{titulo}</p>
+      <p className={`mt-1 text-[22px] font-extrabold ${roxo ? "text-roxo" : ""}`}>{valor}</p>
     </div>
   );
 }
 
-function Chip({ ativo, onClick, children, alerta }: { ativo: boolean; onClick: () => void; children: React.ReactNode; alerta?: boolean }) {
+function Linha({ p, hoje }: { p: LinhaPedido; hoje: string }) {
+  const st = infoStatus(p.status);
+  const atrasado = estaAtrasado(p, hoje);
+  const dias = p.data_entrega ? diasEntre(hoje, p.data_entrega) : null;
+  const quando =
+    p.status === "orcamento"
+      ? `criado ${haDias(diasEntre(p.criado, hoje))}`
+      : p.status === "entregue" || dias == null
+        ? ""
+        : atrasado
+          ? `atrasado ${plural(-dias, "dia")}`
+          : dias === 0
+            ? "hoje"
+            : dias === 1
+              ? "amanhã"
+              : `em ${dias} dias`;
+
+  const pct = p.total > 0 ? Math.min(100, Math.round((p.pago / p.total) * 100)) : 0;
+  const recebido =
+    p.status === "orcamento" ? "aguardando resposta" : p.falta == null ? "" : !p.falta ? "pago" : p.pago > 0 ? `${reais(p.pago)} de ${reais(p.total)}` : `falta ${reais(p.falta)}`;
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`min-h-10 shrink-0 rounded-md px-3 py-1.5 text-sm md:min-h-0 ${
-        ativo ? (alerta ? "bg-red-600 text-white" : "bg-roxo text-white") : alerta ? "bg-red-50 text-red-700" : "border border-linha bg-superficie text-cinza"
-      }`}
+    <Link
+      href={`/pedidos/${p.id}`}
+      className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 px-4 py-3 hover:bg-zinc-50 lg:grid-cols-[56px_minmax(0,1.6fr)_120px_110px_1fr_110px] lg:items-center ${atrasado ? "bg-roxo-claro/60" : ""}`}
     >
-      {children}
-    </button>
+      <span className="text-[13px] font-bold text-cinza/60 max-lg:hidden">#{p.numero}</span>
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-bold">
+          <span className="text-cinza/60 lg:hidden">#{p.numero} </span>
+          {p.cliente}
+        </span>
+        <span className="block truncate text-xs text-cinza/60">
+          {infoCanal(p.canal).rotulo} · {p.itens || "sem itens"}
+        </span>
+      </span>
+      <span className={`text-[13px] max-lg:col-start-1 max-lg:row-start-2 ${atrasado ? "font-bold text-red-700" : "font-medium"}`}>
+        {formatarData(p.data_entrega)}
+        <span className="block text-[11px] font-medium max-lg:ml-1.5 max-lg:inline">{quando}</span>
+      </span>
+      <span className="max-lg:col-start-2 max-lg:row-start-1 max-lg:text-right">
+        <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.cor}`}>{st.rotulo}</span>
+      </span>
+      <span className="flex flex-col gap-1 max-lg:col-span-2">
+        {p.status !== "orcamento" && p.falta != null && (
+          <span className="h-1.5 overflow-hidden rounded-sm bg-zinc-100">
+            <span className="block h-full bg-roxo" style={{ width: `${pct}%` }} />
+          </span>
+        )}
+        <span className={`text-[11px] font-semibold ${p.falta ? "text-roxo" : "text-cinza/60"}`}>{recebido}</span>
+      </span>
+      <span className="text-right max-lg:col-start-2 max-lg:row-start-2">
+        <b className="text-sm whitespace-nowrap">{reais(p.total)}</b>
+        <span className="block text-[11px] whitespace-nowrap text-roxo">lucro {reais(p.lucro)}</span>
+      </span>
+    </Link>
   );
 }

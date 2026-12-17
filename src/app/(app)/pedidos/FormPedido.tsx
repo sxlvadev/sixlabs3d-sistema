@@ -5,16 +5,19 @@ import { useActionState, useState } from "react";
 import { calcularCusto, formatarTempo, precoKgItem, precoSugerido, type ParamsCusto } from "@/lib/custos";
 import type { FilamentoResumo } from "@/lib/dados";
 import { reais } from "@/lib/format";
+import { TriangleAlert } from "lucide-react";
 import { CampoTempo } from "@/components/CampoTempo";
 import { salvarPedido } from "./actions";
 import { Modelo } from "./Modelo";
 import { CampoCliente } from "./CampoCliente";
 import { CANAIS, STATUS, bandejas, descreverCores, gramasItem, gramasPorRolo, minutosImpressao, porBandeja, totaisPedido, type CorExtra, type ItemPedido, type Pedido, type Variacao } from "./tipos";
 
-const campo =
-  "mt-1 w-full rounded-lg border border-zinc-300 bg-superficie px-3 py-2.5 outline-none focus:border-roxo focus:ring-2 focus:ring-roxo/20";
 // 16px no celular: com menos que isso o iPhone dá zoom na página ao tocar no campo
-const pequeno = "w-full rounded-lg border border-zinc-300 bg-superficie px-2 py-2 text-base outline-none focus:border-roxo md:text-sm";
+const campo = "w-full min-h-11 rounded-lg bg-zinc-100 px-3 py-2.5 text-base outline-none focus:ring-2 focus:ring-roxo/40 md:text-[15px]";
+const pequeno = "w-full min-h-10 rounded-lg bg-zinc-100 px-2.5 py-2 text-base outline-none focus:ring-2 focus:ring-roxo/40 md:text-sm";
+const rotulo = "mb-1.5 block text-[11px] font-bold tracking-wider text-cinza/75 uppercase";
+const secao = "rounded-xl bg-superficie p-4 md:p-5";
+const tituloSecao = "flex items-baseline justify-between gap-2 text-xs font-bold tracking-wider text-cinza/75 uppercase";
 
 /** campo pequeno sem largura total (para gramas/quantidade ao lado do rolo) */
 const curto = pequeno.replace("w-full ", "");
@@ -116,26 +119,29 @@ export function FormPedido({
       {pedido && <input type="hidden" name="id" value={pedido.id} />}
       <input type="hidden" name="itens" value={JSON.stringify(itens)} />
 
-      <section className="space-y-4 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
-        <div className="block text-sm font-medium">
-          Cliente <span className="font-normal text-cinza/50">(opcional)</span>
+      <section className={`${secao} space-y-4`}>
+        <h2 className={tituloSecao}>Cliente e entrega</h2>
+        <div>
+          <span className={rotulo}>
+            Cliente <span className="font-medium tracking-normal text-cinza/60 normal-case">(opcional)</span>
+          </span>
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <CampoCliente clientes={clientes} inicial={pedido?.cliente_id ?? null} className={campo} />
             </div>
-            <Link href="/clientes/novo" className="mt-1 flex min-h-11 items-center rounded-lg bg-roxo-claro px-3 text-sm font-medium whitespace-nowrap text-roxo">
+            <Link href="/clientes/novo" className="mt-1 flex min-h-11 items-center rounded-lg bg-roxo-claro px-3.5 text-sm font-bold whitespace-nowrap text-roxo">
               + Novo
             </Link>
           </div>
         </div>
 
         <fieldset>
-          <legend className="text-sm font-medium">Canal de origem</legend>
-          <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <legend className={rotulo}>Canal de origem</legend>
+          <div className="grid grid-cols-4 gap-1 rounded-[10px] bg-zinc-100 p-1">
             {CANAIS.map((c) => (
               <label key={c.valor} className="cursor-pointer">
                 <input type="radio" name="canal" value={c.valor} defaultChecked={(pedido?.canal ?? "whatsapp") === c.valor} className="peer sr-only" />
-                <span className="block rounded-lg border border-zinc-300 py-2.5 text-center text-sm font-medium sm:py-2 sm:text-xs peer-checked:border-roxo peer-checked:bg-roxo-claro peer-checked:text-roxo md:text-sm">
+                <span className="block rounded-[7px] py-2.5 text-center text-[13px] font-semibold text-cinza/75 peer-checked:bg-superficie peer-checked:text-roxo peer-focus-visible:ring-2 peer-focus-visible:ring-roxo/40 sm:text-sm">
                   {c.rotulo}
                 </span>
               </label>
@@ -144,12 +150,12 @@ export function FormPedido({
         </fieldset>
 
         <div className="grid grid-cols-2 gap-3">
-          <label className="block min-w-0 text-sm font-medium">
-            Entrega
+          <label className="block min-w-0">
+            <span className={rotulo}>Entrega</span>
             <input name="data_entrega" type="date" defaultValue={pedido ? (pedido.data_entrega ?? "") : entregaPadrao} className={`${campo} min-h-12 min-w-0 appearance-none`} />
           </label>
-          <label className="block min-w-0 text-sm font-medium">
-            Status
+          <label className="block min-w-0">
+            <span className={rotulo}>Status</span>
             <select name="status" defaultValue={pedido?.status ?? "orcamento"} className={`${campo} min-h-12`}>
               {STATUS.map((s) => (
                 <option key={s.valor} value={s.valor}>
@@ -161,17 +167,24 @@ export function FormPedido({
         </div>
       </section>
 
-      <section className="space-y-3 rounded-lg bg-superficie p-3 md:p-6 border border-linha">
-        <h2 className="font-semibold">Itens</h2>
+      <section className={`${secao} space-y-3`}>
+        <h2 className={tituloSecao}>
+          Itens
+          {itens.length > 0 && (
+            <span className="font-semibold tracking-normal text-cinza/60 normal-case">
+              {itens.length} {itens.length === 1 ? "item" : "itens"} · {itens.reduce((s, i) => s + i.quantidade, 0)} peças
+            </span>
+          )}
+        </h2>
 
         {itens.length === 0 && <p className="text-sm text-cinza/60">Nenhum item ainda.</p>}
 
         <ul className="space-y-2">
           {itens.map((i) => (
-            <li key={i.chave} className="rounded-lg border border-zinc-200 p-3">
+            <li key={i.chave} className="rounded-[10px] bg-zinc-50 p-3 md:p-4">
               <div className="flex items-start gap-2">
                 {/* o texto invisível dá a altura: descrição longa quebra linha em vez de ser cortada */}
-                <span className="grid min-w-0 flex-1 font-semibold">
+                <span className="grid min-w-0 flex-1 py-1.5 text-[17px] font-bold">
                   <span aria-hidden className="invisible col-start-1 row-start-1 whitespace-pre-wrap wrap-anywhere">{i.descricao + " "}</span>
                   <textarea
                     rows={1}
@@ -182,17 +195,17 @@ export function FormPedido({
                     aria-label="Descrição"
                   />
                 </span>
-                <button type="button" onClick={() => setItens((xs) => xs.filter((x) => x.chave !== i.chave))} className="-mt-2 -mr-2 grid size-10 shrink-0 place-items-center text-sm text-red-500" aria-label="Remover item">
+                <button type="button" onClick={() => setItens((xs) => xs.filter((x) => x.chave !== i.chave))} className="-mr-2 grid size-10 shrink-0 place-items-center rounded-lg text-sm text-cinza/60 hover:text-red-600" aria-label="Remover item">
                   ✕
                 </button>
               </div>
 
-              <div className="mt-1 grid grid-cols-[auto_1fr] items-center gap-3">
+              <div className="mt-2 flex flex-wrap items-center gap-3">
                 {i.variacoes.length ? (
                   <span className="px-1 text-sm font-semibold tabular-nums">{i.quantidade} peças</span>
                 ) : (
-                <div className="flex items-center rounded-lg border border-zinc-300">
-                  <button type="button" onClick={() => atualizar(i.chave, { quantidade: Math.max(1, i.quantidade - 1) })} className="px-3 py-1.5 text-lg">
+                <div className="flex items-center rounded-lg bg-zinc-100">
+                  <button type="button" onClick={() => atualizar(i.chave, { quantidade: Math.max(1, i.quantidade - 1) })} className="h-11 w-10 text-xl">
                     −
                   </button>
                   <input
@@ -201,15 +214,15 @@ export function FormPedido({
                     inputMode="numeric"
                     value={i.quantidade}
                     onChange={(e) => atualizar(i.chave, { quantidade: Math.max(1, Math.round(n(e.target.value))) })}
-                    className="w-12 border-x border-zinc-300 py-1.5 text-center outline-none"
+                    className="w-12 bg-transparent text-center text-base font-bold outline-none"
                     aria-label="Quantidade"
                   />
-                  <button type="button" onClick={() => atualizar(i.chave, { quantidade: i.quantidade + 1 })} className="px-3 py-1.5 text-lg">
+                  <button type="button" onClick={() => atualizar(i.chave, { quantidade: i.quantidade + 1 })} className="h-11 w-10 text-xl">
                     +
                   </button>
                 </div>
                 )}
-                <label className="flex items-center gap-1.5 text-xs text-cinza/60">
+                <label className="flex items-center gap-2 text-[13px] text-cinza/60">
                   R$/un
                   <input
                     type="number"
@@ -218,11 +231,11 @@ export function FormPedido({
                     inputMode="decimal"
                     value={i.preco_unitario}
                     onChange={(e) => atualizar(i.chave, { preco_unitario: n(e.target.value), preco_manual: true })}
-                    className={`${pequeno} ${i.preco_manual ? "" : "text-roxo"}`}
+                    className={`${curto} w-28 text-right font-bold ${i.preco_manual ? "" : "text-roxo"}`}
                   />
                 </label>
               </div>
-              <p className="mt-1 flex flex-wrap items-center justify-end gap-x-2 text-right text-[11px] text-cinza/60">
+              <p className="mt-1 flex flex-wrap items-center justify-end gap-x-2 text-right text-xs text-cinza/60">
                 {i.preco_manual ? (
                   <>
                     <span>
@@ -245,7 +258,7 @@ export function FormPedido({
                 type="button"
                 onClick={() => alternar(i.chave)}
                 aria-expanded={!recolhidos.includes(i.chave)}
-                className="mt-2 flex min-h-10 w-full items-center gap-2 rounded-md bg-zinc-50 px-2.5 py-1.5 text-left text-sm md:hidden"
+                className="mt-3 flex min-h-10 w-full items-center gap-2 rounded-lg bg-superficie px-3 py-1.5 text-left text-sm md:hidden"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">Cores e tempo</span>
@@ -256,10 +269,11 @@ export function FormPedido({
                 <span className="shrink-0 font-semibold text-roxo">{recolhidos.includes(i.chave) ? "Editar" : "Recolher"}</span>
               </button>
 
-              <div className={recolhidos.includes(i.chave) ? "max-md:hidden" : ""}>
+              <div className={`mt-3 space-y-2 rounded-lg bg-superficie p-3 ${recolhidos.includes(i.chave) ? "max-md:hidden" : ""}`}>
+              <p className="text-[10px] font-bold tracking-wider text-cinza/60 uppercase max-md:hidden">Cores e tempo</p>
               <Cores item={i} rolos={rolos} onMudar={(m) => atualizar(i.chave, m)} />
 
-              <div className="mt-2 grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-2 pt-1">
                 <label className="text-xs text-cinza/60">
                   Peças/bandeja
                   <input
@@ -284,19 +298,19 @@ export function FormPedido({
               </div>
               </div>
 
-              <p className="mt-2 flex items-end justify-between gap-3 text-xs text-cinza/60">
+              <p className="mt-3 flex items-baseline justify-between gap-3 text-xs text-cinza/60">
                 <span id={`bandeja-${i.chave}`}>
                   {i.pecas_por_bandeja > 1 && <b className="text-cinza/80">{bandejas(i)} {bandejas(i) === 1 ? "bandeja" : "bandejas"} · </b>}
                   {Math.round(gramasItem(i))} g · {formatarTempo(minutosImpressao(i))} · custo {reais(i.custo_unitario)}/un
                 </span>
-                <b className="shrink-0 text-sm text-cinza">{reais(i.quantidade * i.preco_unitario)}</b>
+                <b className="shrink-0 text-lg text-cinza">{reais(i.quantidade * i.preco_unitario)}</b>
               </p>
             </li>
           ))}
         </ul>
 
         {!abrirAvulso && (
-          <button type="button" onClick={() => setAbrirAvulso(true)} className="min-h-11 w-full rounded-lg border border-dashed border-roxo px-4 py-2.5 text-sm font-medium text-roxo">
+          <button type="button" onClick={() => setAbrirAvulso(true)} className="min-h-11 w-full rounded-[10px] border border-dashed border-roxo/50 px-4 py-2.5 text-sm font-bold text-roxo hover:bg-roxo-claro">
             + Adicionar item
           </button>
         )}
@@ -314,43 +328,52 @@ export function FormPedido({
         )}
       </section>
 
-      <section className="space-y-2 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
-        <div className="flex justify-between text-sm">
-          <span>Subtotal</span>
+      <section className={secao}>
+        <h2 className={`${tituloSecao} mb-3`}>Valores</h2>
+        <div className="flex justify-between py-1 text-[15px]">
+          <span className="text-cinza/75">Subtotal</span>
           <span>{reais(t.subtotal)}</span>
         </div>
-        <label className="flex items-center justify-between text-sm">
-          <span>Desconto (R$)</span>
-          <input name="desconto" type="number" step="0.01" min="0" inputMode="decimal" value={desconto} onChange={(e) => setDesconto(e.target.value)} className="w-28 rounded-lg border border-zinc-300 px-2 py-1.5 text-right outline-none focus:border-roxo" />
+        <label className="flex items-center justify-between py-1 text-[15px]">
+          <span className="text-cinza/75">Desconto (R$)</span>
+          <input name="desconto" type="number" step="0.01" min="0" inputMode="decimal" value={desconto} onChange={(e) => setDesconto(e.target.value)} placeholder="0,00" className={`${curto} w-28 text-right`} />
         </label>
-        <div className="flex justify-between border-t border-zinc-200 pt-2 text-lg font-bold">
-          <span>Total</span>
-          <span className="text-roxo">{reais(t.total)}</span>
+        <div className="mt-2.5 flex items-baseline justify-between">
+          <span className="text-[17px] font-extrabold">Total</span>
+          <span className="text-[26px] font-extrabold text-roxo md:text-[30px]">{reais(t.total)}</span>
         </div>
-        <div className={`flex justify-between rounded-lg px-3 py-2 text-sm ${t.lucro >= 0 ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"}`}>
-          <span>Custo {reais(t.custo)}</span>
-          <b>
-            Lucro {reais(t.lucro)}
-            {t.total > 0 && ` (${Math.round((t.lucro / t.total) * 100)}%)`}
-          </b>
+        <div className="mt-3 rounded-[10px] bg-roxo-claro px-3.5 py-3 text-sm text-roxo">
+          <div className="flex justify-between gap-2">
+            <span>Custo {reais(t.custo)}</span>
+            <b>
+              Lucro {reais(t.lucro)}
+              {t.total > 0 && ` (${Math.round((t.lucro / t.total) * 100)}%)`}
+            </b>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-superficie">
+            <div className="h-full bg-roxo" style={{ width: `${t.total > 0 ? Math.max(0, Math.min(100, (t.lucro / t.total) * 100)) : 0}%` }} />
+          </div>
         </div>
       </section>
 
-      <section className="rounded-lg bg-superficie p-4 md:p-6 border border-linha">
-        <label className="block text-sm font-medium">
-          Observações
+      <section className={secao}>
+        <label className="block">
+          <span className={rotulo}>Observações</span>
           <textarea name="observacoes" rows={3} defaultValue={pedido?.observacoes ?? ""} placeholder="Cores, personalização, endereço..." className={campo} />
         </label>
       </section>
 
       {faltas.length > 0 && (
-        <div role="status" className="rounded-lg border border-amber-800/40 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          <p className="font-semibold">Filamento insuficiente</p>
-          <ul className="mt-1 space-y-0.5">
+        <div role="status" className="rounded-[10px] bg-roxo-claro px-4 py-3.5 text-sm text-roxo">
+          <p className="flex items-center gap-2 font-bold">
+            <TriangleAlert className="size-4.5 shrink-0" strokeWidth={2} aria-hidden />
+            Filamento insuficiente
+          </p>
+          <ul className="mt-1 space-y-0.5 text-cinza">
             {faltas.map(({ rolo, precisa, falta }) => (
               <li key={rolo.id}>
                 {rolo.material} {rolo.cor}
-                {rolo.marca ? ` · ${rolo.marca}` : ""}: precisa {Math.ceil(precisa)} g, tem {Math.floor(rolo.gramas_restantes)} g — <b>faltam {Math.ceil(falta)} g</b>
+                {rolo.marca ? ` · ${rolo.marca}` : ""}: precisa {Math.ceil(precisa)} g, tem {Math.floor(rolo.gramas_restantes)} g, <b>faltam {Math.ceil(falta)} g</b>
               </li>
             ))}
           </ul>
@@ -362,12 +385,12 @@ export function FormPedido({
       {/* data-barra-salvar: no celular o botão do assistente sobe (novo) ou some (editar) para não cobrir esta barra */}
       <div
         data-barra-salvar={pedido ? "editar" : "novo"}
-        className="sticky bottom-[calc(3.4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex gap-2 border-t border-linha bg-cinza-claro px-4 py-2 md:bottom-4 md:mx-0 md:border-0 md:bg-transparent md:p-0"
+        className="sticky bottom-[calc(3.4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex gap-2 bg-superficie px-4 py-2.5 shadow-[0_-4px_16px_rgb(0_0_0/0.08)] md:bottom-20 md:mx-0 md:rounded-xl md:p-2.5 md:shadow-[0_8px_24px_rgb(0_0_0/0.18)]"
       >
-        <button disabled={salvando} className="flex-1 rounded-lg bg-roxo py-3 font-semibold text-white hover:bg-roxo-escuro disabled:opacity-60 md:flex-none md:shadow-lg md:px-10">
+        <button disabled={salvando} className="min-h-12 flex-1 rounded-lg bg-roxo text-[15px] font-bold text-white hover:bg-roxo-escuro disabled:opacity-60">
           {salvando ? "Salvando..." : "Salvar pedido"}
         </button>
-        <Link href="/pedidos" className="rounded-lg border border-zinc-300 bg-superficie px-5 py-3 font-medium md:shadow-lg">
+        <Link href="/pedidos" className="inline-flex min-h-12 items-center rounded-lg bg-zinc-100 px-5.5 text-[15px] font-semibold">
           Cancelar
         </Link>
       </div>
@@ -397,10 +420,10 @@ function ItemAvulso({
   const c = custoDe(base, rolos.find((f) => f.id === filamentoId)?.material);
 
   return (
-    <div className="space-y-2 rounded-lg border-2 border-roxo/30 bg-roxo-claro/40 p-3">
-      <p className="text-sm font-semibold">Novo item</p>
+    <div className="space-y-2.5 rounded-[10px] bg-roxo-claro p-4 [&_input]:bg-superficie [&_select]:bg-superficie">
+      <p className="text-sm font-extrabold text-roxo">Novo item</p>
       <input value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Descrição *" className={pequeno} />
-      <div className="grid grid-cols-3 items-start gap-2 text-xs text-cinza/70">
+      <div className="grid grid-cols-3 items-start gap-2 text-xs text-cinza/75">
         <label>
           Peso (g)
           <input type="number" min="0" step="any" inputMode="decimal" value={peso} onChange={(e) => setPeso(e.target.value)} placeholder="16" className={pequeno} />
@@ -444,11 +467,11 @@ function ItemAvulso({
               custo_unitario: c.total,
             })
           }
-          className="rounded-lg bg-roxo px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          className="min-h-11 rounded-lg bg-roxo px-5 text-sm font-bold text-white disabled:opacity-50"
         >
           Adicionar
         </button>
-        <button type="button" onClick={onCancelar} className="rounded-lg px-4 py-2 text-sm">
+        <button type="button" onClick={onCancelar} className="min-h-11 rounded-lg px-4 text-sm font-semibold text-cinza/75">
           Cancelar
         </button>
       </div>
@@ -539,7 +562,7 @@ function Cores({
   );
 
   return (
-    <div className="mt-2 space-y-2 rounded-md bg-zinc-50 p-2">
+    <div className="space-y-2">
       {vars.length === 0 ? (
         <>
           <Linha
@@ -575,7 +598,7 @@ function Cores({
 
           <p className="pt-1 text-[11px] font-semibold uppercase tracking-wide text-cinza/55">Peças</p>
           {vars.map((v, k) => (
-            <div key={k} className="space-y-1.5 rounded-md border border-linha bg-superficie p-2">
+            <div key={k} className="space-y-1.5 rounded-md bg-zinc-50 p-2">
               <div className="flex items-center gap-2">
                 <span className="flex-1 text-xs font-semibold">Variação {k + 1}</span>
                 <label className="flex items-center gap-1 text-xs text-cinza/60">
@@ -590,7 +613,7 @@ function Cores({
                   />
                   un
                 </label>
-                <button type="button" onClick={() => tirarVar(k)} className="grid size-9 shrink-0 place-items-center text-sm text-red-500" aria-label={`Remover variação ${k + 1}`}>
+                <button type="button" onClick={() => tirarVar(k)} className="grid size-9 shrink-0 place-items-center text-sm text-cinza/60 hover:text-red-600" aria-label={`Remover variação ${k + 1}`}>
                   ✕
                 </button>
               </div>
@@ -610,17 +633,17 @@ function Cores({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="flex flex-wrap gap-x-4">
-          <button type="button" onClick={addVar} className="py-2 font-semibold text-roxo md:py-0">
+        <span className="flex flex-wrap gap-1.5">
+          <button type="button" onClick={addVar} className="inline-flex min-h-[34px] items-center rounded-full bg-roxo-claro px-2.5 font-bold text-roxo">
             + Peças em outra cor
           </button>
-          <button type="button" onClick={addCor} className="py-2 font-semibold text-roxo md:py-0">
+          <button type="button" onClick={addCor} className="inline-flex min-h-[34px] items-center rounded-full bg-roxo-claro px-2.5 font-bold text-roxo">
             + Cor na mesma peça
           </button>
         </span>
         {cores.length > 0 && <span className="text-cinza/50">Use o Total de cada filamento do Bambu Studio</span>}
       </div>
-      <p className="flex justify-between border-t border-linha pt-1.5 text-xs">
+      <p className="flex justify-between pt-0.5 text-xs">
         <span className="text-cinza/60">Peso total</span>
         <b className="tabular-nums">{fmt(item.peso_g)} {porBandeja(item) > 1 ? "por bandeja" : "por peça"}</b>
       </p>
@@ -651,6 +674,7 @@ function Linha({
     <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
       {rolos && onRolo ? (
         <>
+          <span className="hidden w-14 shrink-0 text-xs text-cinza/60 sm:block">{rotulo}</span>
           {/* no celular o rolo ocupa a linha toda, senão o nome fica cortado */}
           <select value={rolo ?? ""} onChange={(e) => onRolo(e.target.value || null)} className={`${pequeno} sm:min-w-0 sm:flex-1`} aria-label={rotulo}>
             <option value="">{vazio}</option>
@@ -669,13 +693,13 @@ function Linha({
           inputMode="decimal"
           value={gramas ? Math.round(gramas * 100) / 100 : ""}
           onChange={(e) => onGramas(Math.max(0, n(e.target.value)))}
-          className={`${curto} w-20`}
+          className={`${curto} w-20 text-right`}
           aria-label={`Gramas por peça (${rotulo})`}
         />
         g
       </label>
       {onRemover ? (
-        <button type="button" onClick={onRemover} className="grid size-9 shrink-0 place-items-center text-sm text-red-500" aria-label={`Remover ${rotulo}`}>
+        <button type="button" onClick={onRemover} className="grid size-9 shrink-0 place-items-center text-sm text-cinza/60 hover:text-red-600" aria-label={`Remover ${rotulo}`}>
           ✕
         </button>
       ) : (

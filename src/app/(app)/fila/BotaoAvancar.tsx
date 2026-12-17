@@ -19,7 +19,7 @@ export function BotaoAvancar({ id, status }: { id: string; status: string }) {
             setErro(r.erro ?? "");
           })
         }
-        className={`min-h-11 rounded-lg px-4 text-sm font-semibold disabled:opacity-60 ${produzindo ? "bg-roxo text-white hover:bg-roxo-escuro" : "border border-roxo text-roxo hover:bg-roxo-claro"}`}
+        className="min-h-11 rounded-md bg-zinc-50 px-3.5 text-[13px] font-bold whitespace-nowrap hover:bg-zinc-100 disabled:opacity-60"
       >
         {ocupado ? "..." : produzindo ? "Já imprimiu" : "Começar"}
       </button>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -51,23 +52,30 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex items-end gap-3">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h1 className="text-xl font-bold">Pedido #{p.numero}</h1>
-            {estaAtrasado(p, hoje) && (
-              <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">ATRASADO</span>
-            )}
+          <p className="mb-1 text-[13px] text-cinza/60">
+            <Link href="/pedidos" className="font-semibold text-roxo">
+              Pedidos
+            </Link>{" "}
+            / #{p.numero}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <h1 className="text-[26px] leading-tight font-extrabold tracking-tight md:text-3xl">Pedido #{p.numero}</h1>
+            {estaAtrasado(p, hoje) && <span className="rounded-full bg-roxo px-2 py-0.5 text-[11px] font-bold text-white">ATRASADO</span>}
           </div>
-          <p className="text-xs text-cinza/55">{criadoTexto}{duracao}</p>
+          <p className="mt-1 text-[13px] text-cinza/60">
+            {criadoTexto}
+            {duracao}
+          </p>
         </div>
         <a
           href={`/pedidos/${p.id}/orcamento`}
           target="_blank"
           aria-label="Orçamento em PDF"
-          className="ml-auto shrink-0 rounded-lg border border-roxo px-3 py-2 whitespace-nowrap text-sm font-semibold text-roxo hover:bg-roxo-claro"
+          className="ml-auto inline-flex min-h-11 shrink-0 items-center rounded-md bg-roxo-claro px-4 text-sm font-bold whitespace-nowrap text-roxo hover:brightness-95"
         >
-          <span className="max-sm:hidden">Orçamento </span>PDF
+          <span className="max-sm:hidden">Orçamento&nbsp;</span>PDF
         </a>
       </div>
       {/* pagos é null enquanto a migração 0012 não rodou */}
@@ -87,7 +95,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
 
 export default function EditarPedidoPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-[820px]">
       <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
         <Carregar params={params} />
       </Suspense>

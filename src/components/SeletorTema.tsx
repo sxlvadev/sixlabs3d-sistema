@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
 
 type Tema = "sistema" | "claro" | "escuro";
-const OPCOES: { valor: Tema; rotulo: string; Icone: typeof Sun }[] = [
-  { valor: "claro", rotulo: "Claro", Icone: Sun },
-  { valor: "escuro", rotulo: "Escuro", Icone: Moon },
-  { valor: "sistema", rotulo: "Sistema", Icone: Monitor },
+const OPCOES: { valor: Tema; rotulo: string }[] = [
+  { valor: "claro", rotulo: "Claro" },
+  { valor: "escuro", rotulo: "Escuro" },
+  { valor: "sistema", rotulo: "Sistema" },
 ];
 
 /** Aplica o tema no <html>. O mesmo cálculo roda antes da pintura em SCRIPT_TEMA (layout raiz). */
@@ -43,8 +42,8 @@ export function SeletorTema({ className = "" }: { className?: string }) {
   }
 
   return (
-    <div role="radiogroup" aria-label="Tema" className={`grid grid-cols-3 gap-1 rounded-md border border-linha bg-cinza-claro p-1 ${className}`}>
-      {OPCOES.map(({ valor, rotulo, Icone }) => (
+    <div role="radiogroup" aria-label="Tema" className={`grid grid-cols-3 gap-0.5 rounded-lg p-[3px] ${className}`}>
+      {OPCOES.map(({ valor, rotulo }) => (
         <button
           key={valor}
           type="button"
@@ -52,11 +51,10 @@ export function SeletorTema({ className = "" }: { className?: string }) {
           aria-checked={tema === valor}
           onClick={() => escolher(valor)}
           title={rotulo}
-          className={`flex min-h-9 items-center justify-center gap-1.5 rounded text-xs font-medium ${
-            tema === valor ? "bg-superficie text-cinza shadow-sm" : "text-cinza/60 hover:text-cinza"
+          className={`flex min-h-8 items-center justify-center rounded-md text-xs font-semibold ${
+            tema === valor ? "bg-roxo-claro text-roxo" : "text-cinza/60 hover:text-cinza"
           }`}
         >
-          <Icone className="size-3.5" strokeWidth={2} aria-hidden />
           {rotulo}
         </button>
       ))}

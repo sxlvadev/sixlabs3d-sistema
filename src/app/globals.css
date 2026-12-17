@@ -3,8 +3,8 @@
 /* dark: aplica quando o <html> tem a classe .dark (escolhida no seletor de tema) */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Direção "oficina técnica": denso, linhas finas em vez de sombras, roxo só no que importa.
-   Ver DESIGN.md. */
+/* Direção "oficina técnica": denso, blocos sem borda separados por espaço, roxo só no que importa.
+   Status e alertas também em tons de roxo (sem verde/âmbar/vermelho). Ver DESIGN.md. */
 @theme inline {
   --font-sans: var(--font-montserrat);
   /* cores semânticas: o valor real muda com o tema (claro/escuro) */
@@ -22,10 +22,38 @@
   --roxo-escuro: #5a2ba3;
   --roxo-claro: #f1ebfa;
   --tinta: #434343;
-  --fundo: #f5f5f4;
-  --linha: #e2e2e0;
+  --fundo: #f0eff2;
+  /* linha = cor do fundo: a borda dos blocos some e as divisões internas ficam bem sutis */
+  --linha: #f0eff2;
   --superficie: #ffffff;
   color-scheme: light;
+
+  --color-zinc-50: #f7f6f9;
+  --color-zinc-100: #eae8ee;
+
+  /* alertas e "ok" em tons de roxo */
+  --color-red-50: #f1ebfa;
+  --color-red-100: #f1ebfa;
+  --color-red-200: #e2d5f5;
+  --color-red-300: #c9b3ee;
+  --color-red-400: #b79be6;
+  --color-red-500: #7137c8;
+  --color-red-600: #5a2ba3;
+  --color-red-700: #5a2ba3;
+  --color-red-800: #4a2386;
+  --color-green-50: #f1ebfa;
+  --color-green-100: #f1ebfa;
+  --color-green-200: #e2d5f5;
+  --color-green-500: #7137c8;
+  --color-green-600: #5a2ba3;
+  --color-green-700: #7137c8;
+  --color-green-800: #7137c8;
+  --color-amber-50: #f1ebfa;
+  --color-amber-100: #f1ebfa;
+  --color-amber-400: #b79be6;
+  --color-amber-800: #7137c8;
+  --color-blue-100: #eae8ee;
+  --color-blue-800: #434343;
 }
 
 /* Modo escuro: desenhado, não invertido. Quase-preto, texto quase-branco,
@@ -36,37 +64,38 @@
   --roxo-claro: #2a2140;
   --tinta: #e6e6e9;
   --fundo: #121214;
-  --linha: #2d2d32;
+  --linha: #121214;
   --superficie: #1b1b1f;
   color-scheme: dark;
 
-  --color-zinc-50: #222226;
-  --color-zinc-100: #27272c;
+  --color-zinc-50: #222227;
+  --color-zinc-100: #2b2b31;
   --color-zinc-200: #303036;
   --color-zinc-300: #3f3f46;
   --color-zinc-400: #5a5a63;
 
-  --color-red-50: #2a1517;
-  --color-red-100: #3a1b1e;
-  --color-red-200: #5a2529;
-  --color-red-300: #7c2f35;
-  --color-red-500: #e5484d;
-  --color-red-600: #dc3f45;
-  --color-red-700: #ff9592;
-  --color-red-800: #ffb8b5;
-
-  --color-green-50: #11241a;
-  --color-green-100: #143021;
-  --color-green-200: #1f4a33;
-  --color-green-700: #7ee2a8;
-  --color-green-800: #b4f0cc;
-
-  --color-amber-50: #2a210c;
-  --color-amber-100: #3a2c0e;
-  --color-amber-800: #f5cf6b;
-
-  --color-blue-100: #16264a;
-  --color-blue-800: #9cc2ff;
+  --color-red-50: #2a2140;
+  --color-red-100: #2a2140;
+  --color-red-200: #3d2d63;
+  --color-red-300: #5b3d96;
+  --color-red-400: #5b3d96;
+  --color-red-500: #8b5ce0;
+  --color-red-600: #8b5ce0;
+  --color-red-700: #d2bfff;
+  --color-red-800: #d2bfff;
+  --color-green-50: #2a2140;
+  --color-green-100: #2a2140;
+  --color-green-200: #3d2d63;
+  --color-green-500: #8b5ce0;
+  --color-green-600: #7f4fd9;
+  --color-green-700: #b398f3;
+  --color-green-800: #b398f3;
+  --color-amber-50: #2a2140;
+  --color-amber-100: #2a2140;
+  --color-amber-400: #5b3d96;
+  --color-amber-800: #b398f3;
+  --color-blue-100: #2b2b31;
+  --color-blue-800: #e6e6e9;
 }
 
 body {
@@ -97,3 +126,11 @@ button:not(:disabled):not([aria-roledescription="draggable"]) {
   transition-timing-function: ease-out;
 }
 button:not(:disabled):not([aria-roledescription="draggable"]):active { scale: 0.96; }
+
+/* Painel: ponto pulsando enquanto imprime e listras de camada na barra de progresso */
+.pulso { animation: pulso 1.6s ease-out infinite; }
+@keyframes pulso {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--roxo) 55%, transparent); }
+  to { box-shadow: 0 0 0 8px transparent; }
+}
+.camadas { background-image: repeating-linear-gradient(90deg, transparent 0 5px, rgb(0 0 0 / 0.28) 5px 6px); }
