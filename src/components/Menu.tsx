@@ -12,7 +12,7 @@ import { Icone } from "./Icone";
 
 
 function ativo(path: string, href: string) {
-  return href === "/" ? path === "/" : path.startsWith(href);
+  return href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
 }
 
 function Lateral({ path }: { path: string }) {
