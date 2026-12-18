@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertTriangle, Check, Clock, Columns3, FileText, Wallet, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Banknote, Check, Clock, Columns3, FileText, Wallet, type LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { lerConfiguracoes } from "@/lib/dados";
 import { reais } from "@/lib/format";
-import { diasEntre, estaAtrasado, formatarData, hojeISO, infoStatus, somarDias, totaisPedido } from "./pedidos/tipos";
+import { diaDe, diasEntre, estaAtrasado, formatarData, hojeISO, infoStatus, somarDias, totaisPedido } from "./pedidos/tipos";
 import { aReceber, lerPagos } from "./pedidos/pagamentos";
 import { lerFila } from "./fila/dados";
 import { formatarTempo } from "@/lib/custos";
@@ -24,8 +24,6 @@ type Linha = {
   pedido_itens: { quantidade: number; preco_unitario: number; custo_unitario: number }[];
 };
 
-const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-
 const plural = (n: number, palavra: string) => `${n} ${palavra}${n === 1 ? "" : "s"}`;
 const juntar = (nomes: string[]) => (nomes.length > 3 ? `${nomes.slice(0, 3).join(", ")} e mais ${nomes.length - 3}` : nomes.join(", "));
 
@@ -41,7 +39,6 @@ const quando = (dias: number) => (dias <= 0 ? "hoje" : dias === 1 ? "amanhã" : 
 async function Painel() {
   const supabase = await createClient();
   const hoje = hojeISO();
-  const inicioMes = hoje.slice(0, 8) + "01";
   const fimSemana = somarDias(hoje, 7);
 
   const [{ data: pedidos }, { data: filamentos }, config, pagos] = await Promise.all([
@@ -62,11 +59,8 @@ async function Painel() {
     ),
   }));
 
-  // faturamento = pedidos entregues neste mês (fuso de São Luís)
-  const doMes = lista.filter((p) => p.status === "entregue" && p.entregue_em && hojeDe(p.entregue_em) >= inicioMes);
-  const faturamento = doMes.reduce((s, p) => s + p.totais.total, 0);
-  const lucro = doMes.reduce((s, p) => s + p.totais.lucro, 0);
-  const margem = faturamento > 0 ? Math.round((lucro / faturamento) * 100) : 0;
+  // faturamento = pedidos entregues neste mês (fuso de São Luís), igual ao Relatório
+  const doMes = lista.filter((p) => p.status === "entregue" && p.entregue_em && diaDe(p.entregue_em).slice(0, 7) === hoje.slice(0, 7));
 
   const abertos = lista.filter((p) => p.status !== "entregue" && p.status !== "orcamento");
   const emAndamento = abertos.reduce((s, p) => s + p.totais.total, 0);
@@ -103,27 +97,16 @@ async function Painel() {
       </Cabecalho>
 
       <div className="space-y-4">
-        {/* números do mês: blocos separados por espaço, o faturamento ocupa duas linhas no computador */}
-        <section className="grid grid-cols-2 gap-2 md:grid-cols-[1.4fr_1fr_1fr]">
-          <Link href="/relatorio" className="col-span-2 flex flex-col gap-1.5 rounded-lg bg-superficie p-5 hover:brightness-[1.03] md:col-span-1 md:row-span-2">
-            <p className="text-[11px] font-bold tracking-wider text-cinza/75 uppercase">Faturamento de {MESES[Number(hoje.slice(5, 7)) - 1]}</p>
-            <p className="text-4xl font-extrabold tracking-tight text-roxo md:text-[40px]">{reais(faturamento)}</p>
-            <p className="text-xs text-cinza/60">{plural(doMes.length, "pedido")} {doMes.length === 1 ? "entregue" : "entregues"} no mês</p>
-            <div className="min-h-3 flex-1" />
-            <div className="mb-1.5 flex justify-between text-xs">
-              <span className="text-cinza/75">
-                Lucro <b className="text-cinza">{reais(lucro)}</b>
-              </span>
-              {faturamento > 0 && <b className="text-roxo">{margem}% de margem</b>}
-            </div>
-            <div className="flex h-2 overflow-hidden rounded bg-zinc-100" role="img" aria-label={`Lucro é ${margem}% do faturado`}>
-              <div className="bg-roxo" style={{ width: `${Math.max(0, Math.min(100, margem))}%` }} />
-            </div>
-            <div className="mt-1 flex justify-between text-[11px] text-cinza/60">
-              <span>lucro</span>
-              <span>custo {reais(faturamento - lucro)}</span>
-            </div>
-          </Link>
+        {/* faturamento só em total; lucro, custo e margem ficam no Relatório */}
+        <section className="grid grid-cols-2 gap-2 xl:grid-cols-5">
+          <Numero
+            icone={Banknote}
+            titulo="Faturamento"
+            valor={reais(doMes.reduce((s, p) => s + p.totais.total, 0))}
+            detalhe={`${plural(doMes.length, "pedido")} ${doMes.length === 1 ? "entregue" : "entregues"} no mês`}
+            href="/relatorio"
+            className="max-xl:col-span-2"
+          />
           <Numero icone={Columns3} titulo="Em andamento" valor={reais(emAndamento)} detalhe={`${plural(abertos.length, "pedido")} em produção`} href="/kanban" />
           <Numero
             icone={Wallet}
@@ -180,17 +163,14 @@ async function Painel() {
 const porData = (a: { data_entrega: string | null }, b: { data_entrega: string | null }) =>
   (a.data_entrega ?? "").localeCompare(b.data_entrega ?? "");
 
-/** timestamp → YYYY-MM-DD no fuso de São Luís */
-const hojeDe = (ts: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza" }).format(new Date(ts));
-
-function Numero({ icone, titulo, valor, detalhe, destaque, href }: { icone: LucideIcon; titulo: string; valor: string; detalhe: string; destaque?: boolean; href: string }) {
+function Numero({ icone, titulo, valor, detalhe, destaque, href, className = "" }: { icone: LucideIcon; titulo: string; valor: string; detalhe: string; destaque?: boolean; href: string; className?: string }) {
   return (
-    <Link href={href} className="flex flex-col gap-1 rounded-lg bg-superficie p-4 hover:brightness-[1.03]">
+    <Link href={href} className={`flex flex-col gap-1 rounded-lg bg-superficie p-4 hover:brightness-[1.03] ${className}`}>
       <p className="flex items-start gap-1.5 text-[11px] font-bold tracking-wider text-cinza/75 uppercase">
         <Icone i={icone} className="mt-px size-3.5 shrink-0" />
         <span>{titulo}</span>
       </p>
-      <p className="mt-0.5 text-2xl font-extrabold tracking-tight">{valor}</p>
+      <p className="mt-0.5 text-xl font-extrabold tracking-tight md:text-[22px]">{valor}</p>
       <p className={`text-xs ${destaque ? "font-bold text-roxo" : "text-cinza/60"}`}>{detalhe}</p>
     </Link>
   );

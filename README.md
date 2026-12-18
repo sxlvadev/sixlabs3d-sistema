@@ -8,7 +8,7 @@ Sistema interno da **SixLabs3D** (impressão 3D, São Luís-MA): pedidos, custos
 
 | Tela | Para quê |
 |---|---|
-| **Início** | Faturamento e lucro do mês, valor a receber, fila de impressão, orçamentos abertos, status da impressora, pedidos atrasados, entregas dos próximos 7 dias e filamento acabando. |
+| **Início** | Faturamento do mês, pedidos em andamento, valor a receber, fila de impressão, orçamentos abertos, status da impressora, pedidos atrasados, entregas dos próximos 7 dias e filamento acabando. |
 | **Pedidos** | Cria e edita pedidos com itens únicos (cada peça nasce no pedido). Calcula custo e **preço automático** (custo + margem, arredondado para cima em R$ 0,50); o preço pode ser digitado à mão quando o automático não servir. Itens com cores, variações, foto e link do modelo. Cliente com sugestões do cadastro; nome novo é cadastrado ao salvar. |
 | **Assistente** | Botão flutuante: você descreve o pedido em texto livre ("3 chaveiros pra Ana, 16 g e 1h20 cada, entrega sexta…") e a IA preenche o formulário. |
 | **Orçamento PDF** | Gera o orçamento com logo, dados da empresa, itens, cores, validade e observações. |

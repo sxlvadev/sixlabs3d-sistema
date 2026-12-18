@@ -43,7 +43,7 @@ CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pag
 - Pedidos: salvar sempre via RPC `salvar_pedido(p_pedido jsonb, p_itens jsonb)` (transação; reescreve os itens). Totais/atraso/datas em `pedidos/tipos.ts` (`totaisPedido`, `estaAtrasado`, `hojeISO` no fuso America/Fortaleza).
 - Status de pedido muda só via RPC `mudar_status_pedido(p_pedido, p_status)` (Kanban e formulário); ela chama `baixar_filamento_pedido`, que desconta uma vez (flag). Editar itens depois da baixa não desconta de novo.
 - PDF do orçamento: route handler `pedidos/[id]/orcamento/route.ts` + `@react-pdf/renderer` (`Documento.tsx`, fonte Montserrat em `assets/fontes/`, logo PNG, inclui observações do pedido).
-- Dashboard (tela inicial `(app)/page.tsx`): faturamento/lucro do mês = pedidos entregues no mês (`entregue_em`, fuso Fortaleza).
+- Dashboard (tela inicial `(app)/page.tsx`): operacional (em andamento, a receber, fila, orçamentos, alertas, entregas) + total faturado e nº de entregues no mês. Lucro, custo e margem só no Relatório. Faturamento = pedidos entregues no mês (`entregue_em`, fuso Fortaleza).
 - Migrações SQL em `supabase/migrations/`, rodadas no SQL Editor do painel.
 - No Windows PowerShell 5.1, não reescrever arquivos com `Get-Content`/`Set-Content` (estraga UTF-8).
 
