@@ -43,7 +43,7 @@ export async function salvarPedido(
       const { data: novo, error: erroCliente } = await supabase.from("clientes").insert({ nome, tipo: "PF" }).select("id").single();
       if (erroCliente || !novo) return { erro: `Não foi possível cadastrar o cliente "${nome}".` };
       clienteId = novo.id;
-      revalidatePath("/clientes");
+      revalidatePath("/clientes", "layout");
     }
   }
 
@@ -82,6 +82,7 @@ export async function salvarPedido(
   await supabase.rpc("mudar_status_pedido", { p_pedido: id, p_status: status });
 
   revalidatePath("/pedidos");
+  revalidatePath("/clientes", "layout");
   revalidatePath("/kanban");
   revalidatePath("/fila");
   revalidatePath("/filamentos");
@@ -97,6 +98,7 @@ export async function excluirPedido(form: FormData) {
   // migração 0010 ainda não rodada: apaga como antes
   if (error?.code === "PGRST202") await supabase.from("pedidos").delete().eq("id", id);
   revalidatePath("/pedidos");
+  revalidatePath("/clientes", "layout");
   revalidatePath("/kanban");
   revalidatePath("/fila");
   revalidatePath("/filamentos");

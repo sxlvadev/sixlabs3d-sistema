@@ -4,7 +4,7 @@ import { AlertTriangle, Banknote, Check, Clock, Columns3, FileText, Wallet, type
 import { createClient } from "@/lib/supabase/server";
 import { lerConfiguracoes } from "@/lib/dados";
 import { reais } from "@/lib/format";
-import { diaDe, diasEntre, estaAtrasado, formatarData, hojeISO, infoStatus, somarDias, totaisPedido } from "./pedidos/tipos";
+import { DIAS_PARADO, diaDe, diasEntre, diasParado, estaAtrasado, formatarData, hojeISO, infoStatus, somarDias, totaisPedido } from "./pedidos/tipos";
 import { aReceber, lerPagos } from "./pedidos/pagamentos";
 import { lerFila } from "./fila/dados";
 import { formatarTempo } from "@/lib/custos";
@@ -19,6 +19,9 @@ type Linha = {
   status: string;
   data_entrega: string | null;
   entregue_em: string | null;
+  created_at: string;
+  contato_em: string | null;
+  perdido_em: string | null;
   desconto: number;
   clientes: { nome: string } | null;
   pedido_itens: { quantidade: number; preco_unitario: number; custo_unitario: number }[];
@@ -44,7 +47,7 @@ async function Painel() {
   const [{ data: pedidos }, { data: filamentos }, config, pagos] = await Promise.all([
     supabase
       .from("pedidos")
-      .select("id, numero, status, data_entrega, entregue_em, desconto, clientes(nome), pedido_itens(quantidade, preco_unitario, custo_unitario)"),
+      .select("id, numero, status, data_entrega, entregue_em, created_at, contato_em, perdido_em, desconto, clientes(nome), pedido_itens(quantidade, preco_unitario, custo_unitario)"),
     supabase.from("filamentos").select("id, material, cor, marca, gramas_restantes").eq("ativo", true).order("gramas_restantes"),
     lerConfiguracoes(),
     lerPagos(supabase),
@@ -68,7 +71,8 @@ async function Painel() {
   const semana = lista
     .filter((p) => p.status !== "entregue" && p.status !== "orcamento" && p.data_entrega && p.data_entrega >= hoje && p.data_entrega <= fimSemana)
     .sort(porData);
-  const orcamentos = lista.filter((p) => p.status === "orcamento").length;
+  const orcamentos = lista.filter((p) => p.status === "orcamento" && !p.perdido_em);
+  const parados = orcamentos.filter((p) => diasParado(p, hoje) >= DIAS_PARADO).length;
 
   // inclui entregues de qualquer mês: dívida não some quando o mês vira
   const faltas = pagos ? lista.map((p) => aReceber({ status: p.status, total: p.totais.total }, pagos.get(p.id) ?? 0)).filter((v) => v > 0) : [];
@@ -124,7 +128,7 @@ async function Painel() {
             destaque={foraDoPrazo > 0}
             href="/fila"
           />
-          <Numero icone={FileText} titulo="Orçamentos" valor={String(orcamentos)} detalhe="aguardando resposta" href="/pedidos?filtro=orcamento" />
+          <Numero icone={FileText} titulo="Orçamentos" valor={String(orcamentos.length)} detalhe={parados ? `${plural(parados, "parado")} há ${DIAS_PARADO}+ dias` : "aguardando resposta"} destaque={parados > 0} href="/clientes" />
         </section>
 
         <div className="flex flex-wrap gap-4">

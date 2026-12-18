@@ -208,7 +208,7 @@ ${rolosAtivos.map((f, i) => `F${i + 1} | ${f.material} ${f.cor}${f.marca ? ` · 
       else {
         cliente = data;
         avisos.push(`Cliente "${nomeNovo}" cadastrado agora.`);
-        revalidatePath("/clientes");
+        revalidatePath("/clientes", "layout");
         revalidatePath("/pedidos/novo");
       }
     }
@@ -269,6 +269,9 @@ ${rolosAtivos.map((f, i) => `F${i + 1} | ${f.material} ${f.cor}${f.marca ? ` · 
     observacoes: String(a.observacoes ?? ""),
     desconto: Math.max(0, Number(a.desconto) || 0),
     baixa_estoque_feita: false,
+    negociando: false,
+    perdido_em: null,
+    motivo_perda: null,
   };
   const pago = Math.max(0, Number(a.pagamento_informado) || 0);
   if (pago > 0) avisos.push(`Cliente já pagou R$ ${pago.toFixed(2).replace(".", ",")}: depois de salvar, registre em Pagamento.`);

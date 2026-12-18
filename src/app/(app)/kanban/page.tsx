@@ -40,6 +40,7 @@ async function Carregar() {
       .from("pedidos")
       .select(`id, numero, status, canal, data_entrega, desconto, created_at, baixa_estoque_feita, entregue_em, clientes(nome), pedido_itens(${colunasItens})`)
       .or(`status.neq.entregue,entregue_em.gte.${somarDias(hoje, -14)}`)
+      .is("perdido_em", null)
       .order("data_entrega", { ascending: true, nullsFirst: false });
     return { data: r.data as unknown as LinhaKanban[] | null, error: r.error };
   };

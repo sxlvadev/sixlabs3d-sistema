@@ -97,7 +97,7 @@ export function FormCliente({ cliente }: { cliente?: Cliente }) {
           >
             {salvando ? "Salvando..." : "Salvar"}
           </button>
-          <Link href="/clientes" className="rounded-lg border border-zinc-300 px-5 py-3 font-medium">
+          <Link href="/clientes/lista" className="rounded-lg border border-zinc-300 px-5 py-3 font-medium">
             Cancelar
           </Link>
         </div>

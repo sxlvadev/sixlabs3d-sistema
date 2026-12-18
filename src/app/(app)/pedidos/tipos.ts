@@ -19,6 +19,15 @@ export const CANAIS = [
 ] as const;
 export type Canal = (typeof CANAIS)[number]["valor"];
 
+/** Por que um orçamento foi perdido */
+export const MOTIVOS = [
+  { valor: "preco", rotulo: "Preço" },
+  { valor: "prazo", rotulo: "Prazo" },
+  { valor: "sumiu", rotulo: "Sumiu" },
+  { valor: "outro", rotulo: "Outro" },
+] as const;
+export type Motivo = (typeof MOTIVOS)[number]["valor"];
+
 export const infoStatus = (s: string) => STATUS.find((x) => x.valor === s) ?? STATUS[0];
 export const infoCanal = (c: string) => CANAIS.find((x) => x.valor === c) ?? CANAIS[3];
 
@@ -71,6 +80,9 @@ export type Pedido = {
   observacoes: string | null;
   desconto: number;
   baixa_estoque_feita: boolean;
+  negociando: boolean;
+  perdido_em: string | null;
+  motivo_perda: Motivo | null;
 };
 
 /** Link digitado -> endereço http(s) completo, ou null se não é um endereço (barra "javascript:" etc.) */
@@ -112,9 +124,13 @@ export const diasEntre = (de: string, ate: string) =>
 /** "hoje", "ontem", "há 5 dias" */
 export const haDias = (n: number) => (n <= 0 ? "hoje" : n === 1 ? "ontem" : `há ${n} dias`);
 
-/** Atrasado = tem data, já passou e ainda não foi entregue */
-export const estaAtrasado = (p: { data_entrega: string | null; status: string }, hoje: string) =>
-  !!p.data_entrega && p.data_entrega < hoje && p.status !== "entregue";
+/** Orçamento sem contato há tantos dias é "parado" */
+export const DIAS_PARADO = 3;
+export const diasParado = (p: { created_at: string; contato_em?: string | null }, hoje: string) => diasEntre(diaDe(p.contato_em ?? p.created_at), hoje);
+
+/** Atrasado = tem data, já passou, ainda não foi entregue e não é orçamento perdido */
+export const estaAtrasado = (p: { data_entrega: string | null; status: string; perdido_em?: string | null }, hoje: string) =>
+  !!p.data_entrega && p.data_entrega < hoje && p.status !== "entregue" && !p.perdido_em;
 
 export const totaisPedido = (itens: Pick<ItemPedido, "quantidade" | "preco_unitario" | "custo_unitario">[], desconto: number) => {
   const subtotal = itens.reduce((s, i) => s + i.quantidade * i.preco_unitario, 0);

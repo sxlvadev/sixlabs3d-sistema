@@ -11,6 +11,7 @@ export async function moverPedido(id: string, status: string): Promise<{ erro?: 
   if (error) return { erro: "Não foi possível mover o pedido." };
   revalidatePath("/");
   revalidatePath("/fila");
+  revalidatePath("/clientes", "layout");
   revalidatePath("/kanban");
   revalidatePath("/pedidos");
   revalidatePath("/filamentos");

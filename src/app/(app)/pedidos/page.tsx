@@ -10,7 +10,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<{ filtro?: str
   const supabase = await createClient();
   const pedidos = supabase
     .from("pedidos")
-    .select("id, numero, status, canal, data_entrega, desconto, created_at, clientes(nome), pedido_itens(descricao, quantidade, preco_unitario, custo_unitario)")
+    .select("id, numero, status, canal, data_entrega, desconto, created_at, perdido_em, motivo_perda, clientes(nome), pedido_itens(descricao, quantidade, preco_unitario, custo_unitario)")
     .order("data_entrega", { ascending: true, nullsFirst: false })
     .order("numero", { ascending: false });
   const [{ data, error }, pagos] = await Promise.all([pedidos, lerPagos(supabase)]);
@@ -32,6 +32,8 @@ async function Carregar({ searchParams }: { searchParams: Promise<{ filtro?: str
       canal: p.canal,
       data_entrega: p.data_entrega,
       criado: diaDe(p.created_at),
+      perdido_em: p.perdido_em,
+      motivo_perda: p.motivo_perda,
       total: t.total,
       lucro: t.lucro,
       falta: pagos ? aReceber({ status: p.status, total: t.total }, pagos.get(p.id) ?? 0) : null,

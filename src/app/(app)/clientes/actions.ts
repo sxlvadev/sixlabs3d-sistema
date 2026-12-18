@@ -37,14 +37,14 @@ export async function salvarCliente(
     : await supabase.from("clientes").insert(dados);
 
   if (error) return { erro: "Não foi possível salvar. Tente de novo." };
-  revalidatePath("/clientes");
-  redirect("/clientes");
+  revalidatePath("/clientes", "layout");
+  redirect("/clientes/lista");
 }
 
 export async function excluirCliente(form: FormData) {
   const id = String(form.get("id") ?? "");
   const supabase = await createClient();
   await supabase.from("clientes").delete().eq("id", id);
-  revalidatePath("/clientes");
-  redirect("/clientes");
+  revalidatePath("/clientes", "layout");
+  redirect("/clientes/lista");
 }

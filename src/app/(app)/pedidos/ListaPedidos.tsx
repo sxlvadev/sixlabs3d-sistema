@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { reais } from "@/lib/format";
 import { BotaoNovo, Cabecalho } from "@/components/Cabecalho";
-import { chaveNome, diasEntre, estaAtrasado, haDias, formatarData, infoCanal, infoStatus } from "./tipos";
+import { chaveNome, diasEntre, estaAtrasado, haDias, formatarData, infoCanal, infoStatus, MOTIVOS } from "./tipos";
 
 export type LinhaPedido = {
   id: string;
@@ -15,6 +15,8 @@ export type LinhaPedido = {
   canal: string;
   data_entrega: string | null;
   criado: string;
+  perdido_em: string | null;
+  motivo_perda: string | null;
   total: number;
   lucro: number;
   /** quanto falta receber; null se os pagamentos ainda não existem no banco */
@@ -27,7 +29,7 @@ export type LinhaPedido = {
 };
 
 /** filtros aceitos também pela URL (?filtro=...) */
-const FILTROS = ["abertos", "atrasados", "areceber", "orcamento", "todos"];
+const FILTROS = ["abertos", "atrasados", "areceber", "orcamento", "perdidos", "todos"];
 
 const plural = (n: number, palavra: string) => `${n} ${palavra}${n === 1 ? "" : "s"}`;
 
@@ -36,14 +38,15 @@ export function ListaPedidos({ pedidos, hoje, filtroInicial }: { pedidos: LinhaP
   const [filtro, setFiltro] = useState(FILTROS.includes(filtroInicial ?? "") ? filtroInicial! : "abertos");
   const [busca, setBusca] = useState("");
 
-  const abertos = pedidos.filter((p) => p.status !== "entregue");
+  const abertos = pedidos.filter((p) => p.status !== "entregue" && !p.perdido_em);
   const atrasados = pedidos.filter((p) => estaAtrasado(p, hoje));
   const devendo = pedidos.filter((p) => p.falta);
-  const orcamentos = pedidos.filter((p) => p.status === "orcamento");
+  const orcamentos = pedidos.filter((p) => p.status === "orcamento" && !p.perdido_em);
+  const perdidos = pedidos.filter((p) => p.perdido_em);
   const aFaturar = abertos.reduce((s, p) => s + p.total, 0);
   const aReceber = devendo.reduce((s, p) => s + (p.falta ?? 0), 0);
 
-  const grupos: Record<string, LinhaPedido[]> = { abertos, atrasados, areceber: devendo, orcamento: orcamentos, todos: pedidos };
+  const grupos: Record<string, LinhaPedido[]> = { abertos, atrasados, areceber: devendo, orcamento: orcamentos, perdidos, todos: pedidos };
   const termo = chaveNome(busca);
   const visiveis = (grupos[filtro] ?? abertos).filter(
     (p) => !termo || chaveNome(`${p.numero} ${p.cliente} ${p.itens}`).includes(termo),
@@ -54,6 +57,7 @@ export function ListaPedidos({ pedidos, hoje, filtroInicial }: { pedidos: LinhaP
     { valor: "atrasados", rotulo: "Atrasados", n: atrasados.length },
     { valor: "areceber", rotulo: "A receber", n: devendo.length },
     { valor: "orcamento", rotulo: "Orçamentos", n: orcamentos.length },
+    { valor: "perdidos", rotulo: "Perdidos", n: perdidos.length },
     { valor: "todos", rotulo: "Todos", n: pedidos.length },
   ];
 
@@ -154,7 +158,7 @@ function Linha({ p, hoje }: { p: LinhaPedido; hoje: string }) {
 
   const pct = p.total > 0 ? Math.min(100, Math.round((p.pago / p.total) * 100)) : 0;
   const recebido =
-    p.status === "orcamento" ? "aguardando resposta" : p.falta == null ? "" : !p.falta ? "pago" : p.pago > 0 ? `${reais(p.pago)} de ${reais(p.total)}` : `falta ${reais(p.falta)}`;
+    p.perdido_em ? `motivo: ${MOTIVOS.find((m) => m.valor === p.motivo_perda)?.rotulo.toLowerCase() ?? "outro"}` : p.status === "orcamento" ? "aguardando resposta" : p.falta == null ? "" : !p.falta ? "pago" : p.pago > 0 ? `${reais(p.pago)} de ${reais(p.total)}` : `falta ${reais(p.falta)}`;
 
   return (
     <Link
@@ -176,7 +180,7 @@ function Linha({ p, hoje }: { p: LinhaPedido; hoje: string }) {
         <span className="block text-[11px] font-medium max-lg:ml-1.5 max-lg:inline">{quando}</span>
       </span>
       <span className="max-lg:col-start-2 max-lg:row-start-1 max-lg:text-right">
-        <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.cor}`}>{st.rotulo}</span>
+        <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.cor}`}>{p.perdido_em ? "Perdido" : st.rotulo}</span>
       </span>
       <span className="flex flex-col gap-1 max-lg:col-span-2">
         {p.status !== "orcamento" && p.falta != null && (

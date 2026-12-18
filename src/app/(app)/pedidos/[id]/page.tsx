@@ -2,10 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { linkWhatsApp } from "@/lib/format";
+import { mensagemRetomar, resumoItens } from "../../clientes/funil";
+import { AcoesOrcamento } from "../AcoesOrcamento";
 import { FormPedido } from "../FormPedido";
 import { excluirPedido } from "../actions";
 import { dadosFormPedido } from "../dados";
-import { diaDe, diasEntre, estaAtrasado, haDias, hojeISO, totaisPedido, type ItemPedido, type Pedido } from "../tipos";
+import { MOTIVOS, diaDe, diasEntre, diasParado, estaAtrasado, haDias, hojeISO, totaisPedido, type ItemPedido, type Pedido } from "../tipos";
 import type { Pagamento } from "../pagamentos";
 import { BotaoExcluir } from "./BotaoExcluir";
 import { Pagamentos } from "./Pagamentos";
@@ -14,7 +17,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
   const [{ data: p }, { data: itens }, { data: pagos }, d] = await Promise.all([
-    supabase.from("pedidos").select("*").eq("id", id).maybeSingle(),
+    supabase.from("pedidos").select("*, clientes(nome, whatsapp)").eq("id", id).maybeSingle(),
     supabase.from("pedido_itens").select("*").eq("pedido_id", id).order("ordem"),
     supabase.from("pagamentos").select("id, valor, forma, pago_em").eq("pedido_id", id).order("pago_em").order("created_at"),
     dadosFormPedido(),
@@ -43,6 +46,9 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
     custo_unitario: Number(i.custo_unitario),
   }));
 
+  const total = totaisPedido(itensIniciais, pedido.desconto).total;
+  const cliente = p.clientes as { nome: string; whatsapp: string | null } | null;
+  const texto = mensagemRetomar(cliente?.nome ?? null, resumoItens(itensIniciais), total);
   const criado = new Date(p.created_at);
   const hoje = hojeISO();
   const criadoTexto = `Criado em ${criado.toLocaleDateString("pt-BR", { timeZone: "America/Fortaleza" })} às ${criado.toLocaleTimeString("pt-BR", { timeZone: "America/Fortaleza", hour: "2-digit", minute: "2-digit" })}`;
@@ -78,11 +84,32 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
           <span className="max-sm:hidden">Orçamento&nbsp;</span>PDF
         </a>
       </div>
+      {pedido.status === "orcamento" && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-superficie p-4 md:p-5">
+          <div>
+            <h2 className="text-xs font-bold tracking-wider text-cinza/75 uppercase">Orçamento</h2>
+            <p className="text-lg font-bold">{pedido.perdido_em ? "Perdido" : pedido.negociando ? "Negociando" : "Enviado"}</p>
+            <p className="text-xs text-cinza/60">
+              {pedido.perdido_em
+                ? `Motivo: ${MOTIVOS.find((m) => m.valor === pedido.motivo_perda)?.rotulo.toLowerCase() ?? "outro"}`
+                : `${p.contato_em ? "Último contato" : "Criado"} ${haDias(diasParado(p, hoje))}`}
+            </p>
+          </div>
+          <div className="w-full sm:w-64">
+            <AcoesOrcamento
+              id={p.id}
+              negociando={pedido.negociando}
+              perdido={pedido.perdido_em ? (pedido.motivo_perda ?? "outro") : null}
+              whatsapp={linkWhatsApp(cliente?.whatsapp, texto) ?? `https://wa.me/?text=${encodeURIComponent(texto)}`}
+            />
+          </div>
+        </section>
+      )}
       {/* pagos é null enquanto a migração 0012 não rodou */}
       {pagos && (
         <Pagamentos
           pedido={p.id}
-          total={totaisPedido(itensIniciais, pedido.desconto).total}
+          total={total}
           pagamentos={pagos.map((x) => ({ ...x, valor: Number(x.valor) })) as Pagamento[]}
           hoje={hoje}
         />
