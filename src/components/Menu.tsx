@@ -15,7 +15,11 @@ function ativo(path: string, href: string) {
   return href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
 }
 
-function Lateral({ path }: { path: string }) {
+/** `badge`: número de lembretes de hoje, ao lado de Clientes */
+type Props = { path: string; badge: React.ReactNode };
+type ComBadge = Pick<Props, "badge">;
+
+function Lateral({ path, badge }: Props) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col bg-superficie px-4 py-5 md:flex">
       <Logo width={170} height={60} className="mb-5 ml-1.5" />
@@ -32,6 +36,7 @@ function Lateral({ path }: { path: string }) {
           >
             <Icone i={i.icone} className="size-[18px]" />
             {i.rotulo}
+            {i.href === "/clientes" && <span className="ml-auto">{badge}</span>}
           </Link>
         ))}
       </nav>
@@ -45,7 +50,7 @@ function Lateral({ path }: { path: string }) {
   );
 }
 
-function Inferior({ path }: { path: string }) {
+function Inferior({ path, badge }: Props) {
   const principais = itensMenu.filter((i) => i.celular);
   const maisAtivo = itensMenu.some((i) => !i.celular && ativo(path, i.href));
   return (
@@ -54,12 +59,13 @@ function Inferior({ path }: { path: string }) {
         <Link
           key={i.href}
           href={i.href}
-          className={`flex flex-col items-center gap-[3px] pt-2.5 pb-3 text-[11px] font-semibold ${
+          className={`relative flex flex-col items-center gap-[3px] pt-2.5 pb-3 text-[11px] font-semibold ${
             ativo(path, i.href) ? "text-roxo" : "text-cinza/60"
           }`}
         >
           <Icone i={i.icone} className="size-[22px]" />
           {i.rotulo}
+          {i.href === "/clientes" && <span className="absolute top-1 left-[calc(50%+6px)]">{badge}</span>}
         </Link>
       ))}
       <Link
@@ -75,26 +81,26 @@ function Inferior({ path }: { path: string }) {
   );
 }
 
-function LateralAtual() {
-  return <Lateral path={usePathname()} />;
+function LateralAtual({ badge }: ComBadge) {
+  return <Lateral path={usePathname()} badge={badge} />;
 }
-function InferiorAtual() {
-  return <Inferior path={usePathname()} />;
+function InferiorAtual({ badge }: ComBadge) {
+  return <Inferior path={usePathname()} badge={badge} />;
 }
 
 // usePathname precisa de Suspense no Next 16; o fallback é o menu sem destaque
-export function MenuLateral() {
+export function MenuLateral({ badge }: ComBadge) {
   return (
-    <Suspense fallback={<Lateral path="" />}>
-      <LateralAtual />
+    <Suspense fallback={<Lateral path="" badge={null} />}>
+      <LateralAtual badge={badge} />
     </Suspense>
   );
 }
 
-export function MenuInferior() {
+export function MenuInferior({ badge }: ComBadge) {
   return (
-    <Suspense fallback={<Inferior path="" />}>
-      <InferiorAtual />
+    <Suspense fallback={<Inferior path="" badge={null} />}>
+      <InferiorAtual badge={badge} />
     </Suspense>
   );
 }

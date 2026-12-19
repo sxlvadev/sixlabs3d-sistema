@@ -6,6 +6,8 @@ import { lerConfiguracoes } from "@/lib/dados";
 import { reais } from "@/lib/format";
 import { DIAS_PARADO, diaDe, diasEntre, diasParado, estaAtrasado, formatarData, hojeISO, infoStatus, somarDias, totaisPedido } from "./pedidos/tipos";
 import { aReceber, lerPagos } from "./pedidos/pagamentos";
+import { lerLembretes } from "./clientes/lembretes/dados";
+import { paraHoje } from "./clientes/lembretes/lembretes";
 import { lerFila } from "./fila/dados";
 import { formatarTempo } from "@/lib/custos";
 import { nomeFilamento } from "./filamentos/tipos";
@@ -44,14 +46,16 @@ async function Painel() {
   const hoje = hojeISO();
   const fimSemana = somarDias(hoje, 7);
 
-  const [{ data: pedidos }, { data: filamentos }, config, pagos] = await Promise.all([
+  const [{ data: pedidos }, { data: filamentos }, config, pagos, lembretes] = await Promise.all([
     supabase
       .from("pedidos")
       .select("id, numero, status, data_entrega, entregue_em, created_at, contato_em, perdido_em, desconto, clientes(nome), pedido_itens(quantidade, preco_unitario, custo_unitario)"),
     supabase.from("filamentos").select("id, material, cor, marca, gramas_restantes").eq("ativo", true).order("gramas_restantes"),
     lerConfiguracoes(),
     lerPagos(supabase),
+    lerLembretes(),
   ]);
+  const agora = paraHoje(lembretes?.lista ?? []);
   const fila = (await lerFila(supabase, Number(config.horas_impressao_dia) || 12, hoje)) ?? [];
 
   const lista = ((pedidos ?? []) as unknown as Linha[]).map((p) => ({
@@ -83,6 +87,9 @@ async function Painel() {
   const baixos = (filamentos ?? []).filter((f) => Number(f.gramas_restantes) < minimo);
 
   const alertas: Alerta[] = [
+    ...(agora.length
+      ? [{ aviso: true, titulo: `${plural(agora.length, "lembrete")} para hoje`, detalhe: juntar(agora.map((l) => (l.cliente ? `${l.titulo} (${l.cliente})` : l.titulo))), href: "/clientes/lembretes" }]
+      : []),
     atrasados.length
       ? { aviso: true, titulo: `${plural(atrasados.length, "pedido")} ${atrasados.length === 1 ? "atrasado" : "atrasados"}`, detalhe: juntar(atrasados.map((p) => `#${p.numero} ${p.clientes?.nome ?? "Sem cliente"}`)), href: "/pedidos?filtro=atrasados" }
       : { titulo: "Nenhum pedido atrasado", detalhe: "Todos dentro do prazo" },

@@ -1,7 +1,7 @@
 import { reais } from "@/lib/format";
 import { FORMAS, aReceber, type Forma } from "../../pedidos/pagamentos";
 import { MOTIVOS, diaDe, diasEntre, diasParado, formatarData, haDias, totaisPedido, type Canal } from "../../pedidos/tipos";
-import { resumoItens } from "../funil";
+import { DIAS_SUMIDO, resumoItens } from "../funil";
 
 export type PedidoFicha = {
   id: string;
@@ -31,8 +31,6 @@ export type Evento = {
   /** id da nota, para excluir */
   nota?: string;
 };
-
-const DIAS_SUMIDO = 60;
 
 export function montarFicha(pedidos: PedidoFicha[], notas: Nota[], hoje: string) {
   const lista = pedidos.map((p) => {

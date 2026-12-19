@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { linkWhatsApp } from "@/lib/format";
-import { mensagemRetomar, resumoItens } from "../../clientes/funil";
+import { resumoItens } from "../../clientes/funil";
+import { mensagem } from "../../clientes/mensagens";
 import { AcoesOrcamento } from "../AcoesOrcamento";
 import { FormPedido } from "../FormPedido";
 import { excluirPedido } from "../actions";
@@ -48,7 +49,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
 
   const total = totaisPedido(itensIniciais, pedido.desconto).total;
   const cliente = p.clientes as { nome: string; whatsapp: string | null } | null;
-  const texto = mensagemRetomar(cliente?.nome ?? null, resumoItens(itensIniciais), total);
+  const texto = mensagem("retomar", { cliente: cliente?.nome ?? null, itens: resumoItens(itensIniciais), valor: total });
   const criado = new Date(p.created_at);
   const hoje = hojeISO();
   const criadoTexto = `Criado em ${criado.toLocaleDateString("pt-BR", { timeZone: "America/Fortaleza" })} às ${criado.toLocaleTimeString("pt-BR", { timeZone: "America/Fortaleza", hour: "2-digit", minute: "2-digit" })}`;

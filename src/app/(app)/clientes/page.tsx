@@ -3,28 +3,33 @@ import { Suspense } from "react";
 import { BotaoNovo, Cabecalho } from "@/components/Cabecalho";
 import { createClient } from "@/lib/supabase/server";
 import { reais } from "@/lib/format";
-import { DIAS_PARADO, hojeISO } from "../pedidos/tipos";
+import { hojeISO } from "../pedidos/tipos";
 import { Abas } from "./Abas";
 import { QuadroFunil } from "./QuadroFunil";
+import { lerLembretes } from "./lembretes/dados";
+import { paraHoje } from "./lembretes/lembretes";
 import { montarFunil, type ClienteFunil, type PedidoFunil } from "./funil";
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 async function Carregar() {
   const supabase = await createClient();
-  const [{ data: clientes, error }, { data: pedidos, error: erroPedidos }] = await Promise.all([
+  const [{ data: clientes, error }, { data: pedidos, error: erroPedidos }, lembretes] = await Promise.all([
     supabase.from("clientes").select("id, nome, whatsapp, observacoes, created_at"),
     supabase
       .from("pedidos")
       .select(
         "id, numero, cliente_id, status, canal, desconto, created_at, contato_em, negociando, perdido_em, motivo_perda, aprovado_em, pedido_itens(descricao, quantidade, preco_unitario, custo_unitario, ordem)",
       ),
+    lerLembretes(),
   ]);
   if (error || erroPedidos) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar o funil.</p>;
 
   const hoje = hojeISO();
   const mes = new Date(hoje + "T12:00:00Z").toLocaleDateString("pt-BR", { timeZone: "UTC", month: "long" });
-  const f = montarFunil((clientes ?? []) as ClienteFunil[], (pedidos ?? []) as unknown as PedidoFunil[], hoje);
+  const f = montarFunil((clientes ?? []) as ClienteFunil[], (pedidos ?? []) as unknown as PedidoFunil[], hoje, lembretes?.lista);
+  const agora = paraHoje(lembretes?.lista ?? []);
+  const atrasados = agora.filter((l) => l.grupo === "atrasado").length;
 
   return (
     <>
@@ -41,10 +46,11 @@ async function Carregar() {
             detalhe={f.fechados.conversao == null ? "nenhum ainda" : `${f.fechados.qtd} de ${f.fechados.decididos} · ${f.fechados.conversao}% de conversão`}
           />
           <Numero
-            titulo="Parados"
-            valor={String(f.abertos.parados)}
-            detalhe={`sem contato há ${DIAS_PARADO} dias ou mais`}
-            destaque={f.abertos.parados > 0}
+            titulo="Lembretes hoje"
+            valor={lembretes ? String(agora.length) : "—"}
+            detalhe={!agora.length ? "nada para hoje" : atrasados ? plural(atrasados, "atrasado", "atrasados") : agora[0].titulo}
+            destaque={agora.length > 0}
+            href="/clientes/lembretes"
           />
           <Numero titulo="Sumidos" valor={plural(f.sumidos, "cliente", "clientes")} detalhe="sem pedido há mais de 60 dias" />
         </section>
@@ -63,13 +69,21 @@ async function Carregar() {
   );
 }
 
-function Numero({ titulo, valor, detalhe, destaque }: { titulo: string; valor: string; detalhe: string; destaque?: boolean }) {
-  return (
-    <div className={`min-w-0 rounded-lg px-4 py-3.5 ${destaque ? "bg-roxo text-white" : "bg-superficie"}`}>
+function Numero({ titulo, valor, detalhe, destaque, href }: { titulo: string; valor: string; detalhe: string; destaque?: boolean; href?: string }) {
+  const classe = `block min-w-0 rounded-lg px-4 py-3.5 ${destaque ? "bg-roxo text-white" : "bg-superficie"}`;
+  const conteudo = (
+    <>
       <p className="text-[11px] font-bold tracking-wider uppercase opacity-80">{titulo}</p>
       <p className="mt-1 text-xl font-extrabold tracking-tight md:text-[22px]">{valor}</p>
       <p className="text-xs opacity-75">{detalhe}</p>
-    </div>
+    </>
+  );
+  return href ? (
+    <Link href={href} className={`${classe} hover:brightness-[1.03]`}>
+      {conteudo}
+    </Link>
+  ) : (
+    <div className={classe}>{conteudo}</div>
   );
 }
 

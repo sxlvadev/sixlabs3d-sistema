@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { CANAIS, STATUS, chaveNome, linkSeguro, type ItemPedido } from "./tipos";
+import { clienteDoForm } from "./cliente";
+import { CANAIS, STATUS, linkSeguro, type ItemPedido } from "./tipos";
 
 export type EstadoPedido = { erro?: string };
 
@@ -32,25 +33,13 @@ export async function salvarPedido(
 
   const supabase = await createClient();
 
-  // cliente: o nome escrito vale; se não é do cadastro, cadastra agora
-  let clienteId = String(form.get("cliente_id") ?? "");
-  const nome = String(form.get("cliente_nome") ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
-  if (!nome) clienteId = "";
-  else if (!clienteId) {
-    const { data: todos } = await supabase.from("clientes").select("id, nome");
-    clienteId = (todos ?? []).find((c) => chaveNome(c.nome) === chaveNome(nome))?.id ?? "";
-    if (!clienteId) {
-      const { data: novo, error: erroCliente } = await supabase.from("clientes").insert({ nome, tipo: "PF" }).select("id").single();
-      if (erroCliente || !novo) return { erro: `Não foi possível cadastrar o cliente "${nome}".` };
-      clienteId = novo.id;
-      revalidatePath("/clientes", "layout");
-    }
-  }
+  const cliente = await clienteDoForm(supabase, form);
+  if (cliente.erro) return { erro: cliente.erro };
 
   const { data: id, error } = await supabase.rpc("salvar_pedido", {
     p_pedido: {
       id: String(form.get("id") ?? ""),
-      cliente_id: clienteId,
+      cliente_id: cliente.id,
       status,
       canal,
       data_entrega: String(form.get("data_entrega") ?? ""),

@@ -1,5 +1,5 @@
-import { reais } from "@/lib/format";
 import { DIAS_PARADO, MOTIVOS, diaDe, diasEntre, diasParado, haDias, infoStatus, totaisPedido, type Canal, type Motivo } from "../pedidos/tipos";
+import type { Lembrete } from "./lembretes/lembretes";
 
 export type ClienteFunil = { id: string; nome: string; whatsapp: string | null; observacoes: string | null; created_at: string };
 export type PedidoFunil = {
@@ -30,12 +30,14 @@ export type CardFunil = {
   valor?: number;
   whatsapp: string | null;
   negociando: boolean;
+  /** lembrete criado pelo dono para este orçamento ou contato */
+  lembrete?: { texto: string; agora: boolean };
 };
 export type ColunaFunil = { etapa: "contato" | "orcamento" | "negociando" | "fechado"; rotulo: string; qtd: number; soma: number; cards: CardFunil[]; rodape?: { texto: string; href: string } };
 
 /** contato sem pedido sai do funil depois disso (continua na lista de clientes) */
 const DIAS_CONTATO = 30;
-const DIAS_SUMIDO = 60;
+export const DIAS_SUMIDO = 60;
 const FECHADOS_VISIVEIS = 3;
 
 /** "Vaso ×3" ou "Vaso ×3 + 2 itens" */
@@ -45,11 +47,16 @@ export function resumoItens(itens: { descricao: string; quantidade: number; orde
   return `${p.descricao}${p.quantidade > 1 ? ` ×${p.quantidade}` : ""}${resto.length ? ` + ${resto.length} ${resto.length === 1 ? "item" : "itens"}` : ""}`;
 }
 
-export function montarFunil(clientes: ClienteFunil[], pedidos: PedidoFunil[], hoje: string) {
+export function montarFunil(clientes: ClienteFunil[], pedidos: PedidoFunil[], hoje: string, lembretes: Lembrete[] = []) {
   const mes = hoje.slice(0, 7);
   const doMes = (ts: string | null) => !!ts && diaDe(ts).slice(0, 7) === mes;
   const cliente = new Map(clientes.map((c) => [c.id, c]));
   const textoTempo = (dias: number) => (dias >= DIAS_PARADO ? `parado ${dias} dias` : haDias(dias));
+
+  const lembrete = (serve: (l: Lembrete) => boolean) => {
+    const l = lembretes.find((x) => !x.auto && serve(x));
+    return l && { texto: `${l.titulo} · ${l.grupo === "atrasado" ? "atrasado" : l.quando}`, agora: l.data <= hoje };
+  };
 
   const comTotal = pedidos.map((p) => ({
     ...p,
@@ -77,6 +84,7 @@ export function montarFunil(clientes: ClienteFunil[], pedidos: PedidoFunil[], ho
       valor: p.total,
       whatsapp: c?.whatsapp ?? null,
       negociando: p.negociando,
+      lembrete: aberto ? lembrete((l) => (l.pedidoId ? l.pedidoId === p.id : !!p.cliente_id && l.clienteId === p.cliente_id)) : undefined,
     };
   };
 
@@ -116,6 +124,7 @@ export function montarFunil(clientes: ClienteFunil[], pedidos: PedidoFunil[], ho
         parado: dias >= DIAS_PARADO,
         whatsapp: c.whatsapp,
         negociando: false,
+        lembrete: lembrete((l) => l.clienteId === c.id),
       })),
     },
     { etapa: "orcamento", rotulo: "Orçamento enviado", qtd: enviados.length, soma: soma(enviados), cards: enviados.map(card) },
@@ -133,7 +142,7 @@ export function montarFunil(clientes: ClienteFunil[], pedidos: PedidoFunil[], ho
   const decididos = fechados.length + perdidos.length;
   return {
     colunas,
-    abertos: { qtd: abertos.length, soma: soma(abertos), parados: abertos.filter((p) => p.dias >= DIAS_PARADO).length },
+    abertos: { qtd: abertos.length, soma: soma(abertos) },
     fechados: { qtd: fechados.length, soma: soma(fechados), decididos, conversao: decididos ? Math.round((fechados.length / decididos) * 100) : null },
     sumidos: [...ultimoPedido.values()].filter((dia) => diasEntre(dia, hoje) > DIAS_SUMIDO).length,
     perdidos: {
@@ -142,7 +151,3 @@ export function montarFunil(clientes: ClienteFunil[], pedidos: PedidoFunil[], ho
     },
   };
 }
-
-/** Texto pronto do WhatsApp para retomar um orçamento */
-export const mensagemRetomar = (nome: string | null, descricao: string, valor: number) =>
-  `Oi${nome ? `, ${nome}` : ""}! Tudo bem? Passando pra saber se deu pra olhar o orçamento: ${descricao} (${reais(valor)}). Se quiser ajustar tamanho, cor ou prazo, é só me falar.`;

@@ -5,6 +5,8 @@ import { ChevronLeft, MessageCircle, Pencil, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatarCnpj, formatarTelefone, iniciais, linkWhatsApp, reais } from "@/lib/format";
 import { diaDe, haDias, hojeISO, infoCanal, infoStatus } from "../../pedidos/tipos";
+import { ItemLembrete } from "../lembretes/ItemLembrete";
+import { lerLembretes } from "../lembretes/dados";
 import { Historico } from "./Historico";
 import { montarFicha, type Nota, type PedidoFicha } from "./ficha";
 
@@ -15,7 +17,7 @@ const titulo = "text-[11px] font-bold tracking-wider text-cinza/75 uppercase";
 async function Carregar({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data: c }, { data: pedidos, error }, { data: notas, error: erroNotas }] = await Promise.all([
+  const [{ data: c }, { data: pedidos, error }, { data: notas, error: erroNotas }, lembretes] = await Promise.all([
     supabase.from("clientes").select("id, nome, whatsapp, tipo, cnpj, observacoes, created_at").eq("id", id).maybeSingle(),
     supabase
       .from("pedidos")
@@ -24,6 +26,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
       )
       .eq("cliente_id", id),
     supabase.from("notas_cliente").select("id, texto, created_at").eq("cliente_id", id),
+    lerLembretes(),
   ]);
   if (error || erroNotas) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar a ficha.</p>;
   if (!c) notFound();
@@ -37,6 +40,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
     ...(desde.slice(0, 4) === hoje.slice(0, 4) ? {} : { year: "numeric" }),
   });
   const wa = linkWhatsApp(c.whatsapp);
+  const doCliente = (lembretes?.lista ?? []).filter((l) => l.clienteId === c.id);
   const numeros = (ns: number[]) => ns.map((n) => `#${n}`).join(", ");
   const dados = [
     { r: "WhatsApp", v: c.whatsapp ? formatarTelefone(c.whatsapp) : "não informado" },
@@ -85,6 +89,20 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
       {/* no celular o que está aberto vem antes do histórico */}
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-3">
+          <section className={bloco}>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className={titulo}>Lembretes</h2>
+              <Link href={`/clientes/lembretes/novo?cliente=${c.id}`} className="-my-2 py-2 text-xs font-bold text-roxo">
+                + Lembrete
+              </Link>
+            </div>
+            {!doCliente.length && <p className="pt-2 text-[13px] text-cinza/60">Nenhum lembrete.</p>}
+            <ul>
+              {doCliente.map((l) => (
+                <ItemLembrete key={l.chave} l={l} naFicha />
+              ))}
+            </ul>
+          </section>
           <section className={bloco}>
             <h2 className={`${titulo} mb-1.5`}>Em aberto</h2>
             {!f.abertos.length && <p className="py-2 text-[13px] text-cinza/60">Nenhum pedido em aberto.</p>}
