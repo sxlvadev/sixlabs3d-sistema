@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BadgeLembretes } from "./clientes/lembretes/Badge";
 import { Logo } from "@/components/Logo";
 import { ChatAssistente } from "@/components/ChatAssistente";
@@ -10,7 +11,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       {/* min-w-0: conteúdo largo (Kanban) rola dentro dele em vez de esticar a página */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex items-center justify-center bg-superficie py-3 md:hidden">
-          <Logo width={130} height={45} />
+          <Link href="/" aria-label="Ir para o início">
+            <Logo width={130} height={45} />
+          </Link>
         </header>
         <main className="flex-1 px-4 pt-5 pb-28 md:px-10 md:pt-8 md:pb-24">{children}</main>
       </div>

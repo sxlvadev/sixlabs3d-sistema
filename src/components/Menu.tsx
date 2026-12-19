@@ -22,7 +22,9 @@ type ComBadge = Pick<Props, "badge">;
 function Lateral({ path, badge }: Props) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col bg-superficie px-4 py-5 md:flex">
-      <Logo width={170} height={60} className="mb-5 ml-1.5" />
+      <Link href="/" aria-label="Ir para o início" className="mb-5 ml-1.5 w-fit">
+        <Logo width={170} height={60} />
+      </Link>
       <nav className="flex flex-1 flex-col gap-1">
         {itensMenu.map((i) => (
           <Link

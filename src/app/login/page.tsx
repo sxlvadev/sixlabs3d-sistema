@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { entrar } from "./actions";
 
@@ -9,6 +10,7 @@ const CAMPO =
 
 export default function LoginPage() {
   const [estado, acao, enviando] = useActionState(entrar, {});
+  const [ver, setVer] = useState(false);
   const senhaRef = useRef<HTMLInputElement>(null);
 
   // depois de um erro, volta o foco para a senha (o e-mail continua preenchido)
@@ -40,18 +42,28 @@ export default function LoginPage() {
           aria-describedby={estado.erro ? "erro-login" : undefined}
           className={CAMPO}
         />
-        <input
-          ref={senhaRef}
-          name="senha"
-          type="password"
-          required
-          autoComplete="current-password"
-          placeholder="Senha"
-          aria-label="Senha"
-          aria-invalid={!!estado.erro}
-          aria-describedby={estado.erro ? "erro-login" : undefined}
-          className={CAMPO}
-        />
+        <div className="relative">
+          <input
+            ref={senhaRef}
+            name="senha"
+            type={ver ? "text" : "password"}
+            required
+            autoComplete="current-password"
+            placeholder="Senha"
+            aria-label="Senha"
+            aria-invalid={!!estado.erro}
+            aria-describedby={estado.erro ? "erro-login" : undefined}
+            className={`${CAMPO} pr-12 [&::-ms-reveal]:hidden`}
+          />
+          <button
+            type="button"
+            onClick={() => setVer(!ver)}
+            aria-label={ver ? "Ocultar senha" : "Mostrar senha"}
+            className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-lg text-cinza/60 hover:text-cinza focus-visible:outline-2 focus-visible:outline-roxo"
+          >
+            {ver ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+          </button>
+        </div>
         <label className="flex min-h-6 cursor-pointer items-center gap-2 text-sm text-cinza">
           <input name="manter" type="checkbox" defaultChecked className="size-4 accent-roxo" />
           Manter conectado
