@@ -38,7 +38,7 @@ export async function salvarCliente(
 
   if (error) return { erro: "Não foi possível salvar. Tente de novo." };
   revalidatePath("/clientes", "layout");
-  redirect("/clientes/lista");
+  redirect(id ? `/clientes/${id}` : "/clientes/lista");
 }
 
 export async function excluirCliente(form: FormData) {
@@ -47,4 +47,22 @@ export async function excluirCliente(form: FormData) {
   await supabase.from("clientes").delete().eq("id", id);
   revalidatePath("/clientes", "layout");
   redirect("/clientes/lista");
+}
+
+export async function salvarNota(cliente: string, texto: string): Promise<{ erro?: string }> {
+  const t = String(texto).trim().slice(0, 1000);
+  if (!t) return { erro: "Escreva a nota." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("notas_cliente").insert({ cliente_id: cliente, texto: t });
+  if (error) return { erro: "Não foi possível salvar a nota." };
+  revalidatePath(`/clientes/${cliente}`);
+  return {};
+}
+
+export async function excluirNota(id: string, cliente: string): Promise<{ erro?: string }> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("notas_cliente").delete().eq("id", id);
+  if (error) return { erro: "Não foi possível excluir a nota." };
+  revalidatePath(`/clientes/${cliente}`);
+  return {};
 }

@@ -6,6 +6,7 @@ import { FORMAS } from "../pagamentos";
 
 function atualizarTelas(pedido: string) {
   for (const rota of ["/", "/pedidos", `/pedidos/${pedido}`, "/kanban"]) revalidatePath(rota);
+  revalidatePath("/clientes", "layout");
 }
 
 export async function registrarPagamento(p: { pedido: string; valor: number; forma: string; pago_em: string }): Promise<{ erro?: string }> {

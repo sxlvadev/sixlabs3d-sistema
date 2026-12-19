@@ -35,6 +35,7 @@ export function FormPedido({
   filamentos,
   params,
   entregaPadrao,
+  clienteInicial,
 }: {
   pedido?: Pedido;
   itensIniciais?: ItemPedido[];
@@ -42,6 +43,8 @@ export function FormPedido({
   filamentos: FilamentoResumo[];
   params: ParamsCusto;
   entregaPadrao: string;
+  /** cliente já escolhido ao abrir "novo pedido" pela ficha */
+  clienteInicial?: string;
 }) {
   const [estado, acao, salvando] = useActionState(salvarPedido, {});
   const [desconto, setDesconto] = useState(String(pedido?.desconto || ""));
@@ -127,7 +130,7 @@ export function FormPedido({
           </span>
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
-              <CampoCliente clientes={clientes} inicial={pedido?.cliente_id ?? null} className={campo} />
+              <CampoCliente clientes={clientes} inicial={pedido?.cliente_id ?? clienteInicial ?? null} className={campo} />
             </div>
             <Link href="/clientes/novo" className="mt-1 flex min-h-11 items-center rounded-lg bg-roxo-claro px-3.5 text-sm font-bold whitespace-nowrap text-roxo">
               + Novo

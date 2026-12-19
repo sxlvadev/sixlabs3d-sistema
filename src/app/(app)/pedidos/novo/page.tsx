@@ -4,12 +4,12 @@ import { NovoPedido } from "./NovoPedido";
 import { dadosFormPedido } from "../dados";
 import { hojeISO, somarDias } from "../tipos";
 
-async function Carregar() {
-  const d = await dadosFormPedido();
-  return <NovoPedido {...d} entregaPadrao={somarDias(hojeISO(), d.params.prazo_padrao_dias ?? 7)} />;
+async function Carregar({ searchParams }: { searchParams: Promise<{ cliente?: string }> }) {
+  const [{ cliente }, d] = await Promise.all([searchParams, dadosFormPedido()]);
+  return <NovoPedido {...d} clienteInicial={cliente} entregaPadrao={somarDias(hojeISO(), d.params.prazo_padrao_dias ?? 7)} />;
 }
 
-export default function NovoPedidoPage() {
+export default function NovoPedidoPage({ searchParams }: { searchParams: Promise<{ cliente?: string }> }) {
   return (
     <div className="mx-auto max-w-[820px]">
       <div className="mb-4">
@@ -22,7 +22,7 @@ export default function NovoPedidoPage() {
         <h1 className="text-[26px] leading-tight font-extrabold tracking-tight md:text-3xl">Novo pedido</h1>
       </div>
       <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
-        <Carregar />
+        <Carregar searchParams={searchParams} />
       </Suspense>
     </div>
   );

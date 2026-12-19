@@ -17,7 +17,7 @@ Sistema interno da **SixLabs3D** (impressão 3D, São Luís-MA): pedidos, custos
 | **Fila de impressão** | Pedidos aprovados e em produção em ordem, com previsão de término pelas horas de impressão por dia. |
 | **Filamento** | Rolos com material, cor, preço/kg e gramas restantes; ajustes de estoque ficam registrados. |
 | **Relatório** | Resumo do mês (pedidos entregues): faturamento, lucro, filamento e horas gastos, por canal de origem. |
-| **Clientes** | Funil de orçamentos (contato, enviado, negociando, fechado), aviso de orçamento parado, mensagem pronta no WhatsApp e perdidos com motivo; cadastro com WhatsApp, PF/PJ e CNPJ. |
+| **Clientes** | Funil de orçamentos (contato, enviado, negociando, fechado), aviso de orçamento parado, mensagem pronta no WhatsApp e perdidos com motivo; ficha com total comprado, a receber, histórico e notas; cadastro com WhatsApp, PF/PJ e CNPJ. |
 | **Configurações** | Tarifa de energia, consumo da impressora, desgaste, hora de acabamento, margens, validade do orçamento, horas de impressão por dia. |
 
 Tema claro/escuro, interface toda em português e valores em R$.

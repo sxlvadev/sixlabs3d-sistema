@@ -23,5 +23,11 @@ export function formatarCnpj(d: string | null | undefined) {
   return `${n.slice(0, 2)}.${n.slice(2, 5)}.${n.slice(5, 8)}/${n.slice(8, 12)}-${n.slice(12)}`;
 }
 
+/** "Igreja do Amor" -> "IA" (pula palavras curtas) */
+export const iniciais = (nome: string) => {
+  const partes = nome.split(" ").filter((p) => p.length > 2);
+  return (partes.length ? partes : [nome]).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+};
+
 export const reais = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

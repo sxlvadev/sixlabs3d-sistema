@@ -3,18 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { MessageCircle, Search } from "lucide-react";
-import { formatarTelefone, linkWhatsApp, reais } from "@/lib/format";
+import { formatarTelefone, iniciais, linkWhatsApp, reais } from "@/lib/format";
 import type { Cliente } from "../FormCliente";
 
 export type ResumoCliente = { pedidos: number; orcamentos: number; total: number; ultimo: string };
 
 const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-
-const iniciais = (nome: string) => {
-  const partes = nome.split(" ").filter((p) => p.length > 2);
-  return (partes.length ? partes : [nome]).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
-};
 
 const contagem = (r?: ResumoCliente) =>
   !r ? "—" : r.pedidos ? `${r.pedidos} ${r.pedidos === 1 ? "pedido" : "pedidos"}` : `${r.orcamentos} ${r.orcamentos === 1 ? "orçamento" : "orçamentos"}`;
