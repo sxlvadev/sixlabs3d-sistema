@@ -8,7 +8,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("clientes")
-    .select("id, nome, whatsapp, tipo, cnpj, observacoes")
+    .select("id, nome, whatsapp, email, tipo, cnpj, observacoes")
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();

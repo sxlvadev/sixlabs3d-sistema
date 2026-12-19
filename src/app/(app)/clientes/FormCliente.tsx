@@ -10,6 +10,7 @@ export type Cliente = {
   id: string;
   nome: string;
   whatsapp: string | null;
+  email: string | null;
   tipo: "PF" | "PJ";
   cnpj: string | null;
   observacoes: string | null;
@@ -42,6 +43,11 @@ export function FormCliente({ cliente }: { cliente?: Cliente }) {
             defaultValue={formatarTelefone(cliente?.whatsapp)}
             className={campo}
           />
+        </label>
+
+        <label className="block text-sm font-medium">
+          E-mail
+          <input name="email" type="email" maxLength={254} placeholder="cliente@email.com" defaultValue={cliente?.email ?? ""} className={campo} />
         </label>
 
         <fieldset>

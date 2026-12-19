@@ -18,7 +18,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
   const [{ data: c }, { data: pedidos, error }, { data: notas, error: erroNotas }, lembretes] = await Promise.all([
-    supabase.from("clientes").select("id, nome, whatsapp, tipo, cnpj, observacoes, created_at").eq("id", id).maybeSingle(),
+    supabase.from("clientes").select("id, nome, whatsapp, email, tipo, cnpj, observacoes, created_at").eq("id", id).maybeSingle(),
     supabase
       .from("pedidos")
       .select(
@@ -44,6 +44,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
   const numeros = (ns: number[]) => ns.map((n) => `#${n}`).join(", ");
   const dados = [
     { r: "WhatsApp", v: c.whatsapp ? formatarTelefone(c.whatsapp) : "não informado" },
+    ...(c.email ? [{ r: "E-mail", v: <a href={`mailto:${c.email}`} className="break-all text-roxo">{c.email}</a> }] : []),
     ...(c.cnpj ? [{ r: "CNPJ", v: formatarCnpj(c.cnpj) }] : []),
     ...(f.origem ? [{ r: "Origem", v: infoCanal(f.origem).rotulo }] : []),
   ];

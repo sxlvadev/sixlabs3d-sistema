@@ -17,7 +17,7 @@ type PedidoBanco = {
 async function Carregar() {
   const supabase = await createClient();
   const [{ data, error }, { data: pedidos }] = await Promise.all([
-    supabase.from("clientes").select("id, nome, whatsapp, tipo, cnpj, observacoes").order("nome"),
+    supabase.from("clientes").select("id, nome, whatsapp, email, tipo, cnpj, observacoes").order("nome"),
     supabase.from("pedidos").select("cliente_id, status, desconto, created_at, pedido_itens(quantidade, preco_unitario, custo_unitario)").not("cliente_id", "is", null),
   ]);
   if (error) {

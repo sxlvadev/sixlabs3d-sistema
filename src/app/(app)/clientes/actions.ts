@@ -16,18 +16,21 @@ export async function salvarCliente(
   const tipo = form.get("tipo") === "PJ" ? "PJ" : "PF";
   const whatsapp = soDigitos(String(form.get("whatsapp") ?? ""));
   const cnpj = tipo === "PJ" ? soDigitos(String(form.get("cnpj") ?? "")) : "";
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
   const observacoes = String(form.get("observacoes") ?? "").trim();
 
   if (!nome) return { erro: "Informe o nome." };
   if (whatsapp && (whatsapp.length < 10 || whatsapp.length > 13))
     return { erro: "WhatsApp inválido. Use DDD + número." };
   if (cnpj && cnpj.length !== 14) return { erro: "CNPJ deve ter 14 dígitos." };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { erro: "E-mail inválido." };
 
   const dados = {
     nome,
     tipo,
     whatsapp: whatsapp || null,
     cnpj: cnpj || null,
+    email: email || null,
     observacoes: observacoes || null,
   };
 
