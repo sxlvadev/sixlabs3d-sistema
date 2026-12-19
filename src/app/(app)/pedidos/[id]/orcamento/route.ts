@@ -57,6 +57,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const validadeDias = Number(config.validade_orcamento_dias) || 15;
 
   const logo = await readFile(path.join(process.cwd(), "public", "marca", "logo-horizontal.png"));
+  // QR fixo: chave CNPJ, sem valor. Trocou a chave? Gerar outra imagem e mudar o texto em Documento.tsx
+  const pixQr = await readFile(path.join(process.cwd(), "assets", "pix-qr.png"));
   const doc = createElement(DocumentoOrcamento, {
     d: {
       numero: p.numero,
@@ -78,6 +80,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       total: t.total,
       observacoes: p.observacoes?.trim() || null,
       logo,
+      pixQr,
     },
   }) as unknown as ReactElement<DocumentProps>;
 

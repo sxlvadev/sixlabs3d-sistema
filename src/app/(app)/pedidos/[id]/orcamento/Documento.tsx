@@ -25,6 +25,7 @@ export type DadosOrcamento = {
   total: number;
   observacoes: string | null;
   logo: Buffer;
+  pixQr: Buffer;
 };
 
 const ROXO = "#7137C8";
@@ -53,6 +54,8 @@ const s = StyleSheet.create({
   linhaTot: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 3 },
   total: { flexDirection: "row", justifyContent: "space-between", marginTop: 4, padding: 8, backgroundColor: ROXO, color: "white", fontWeight: "bold", fontSize: 12, borderRadius: 4 },
   condicoes: { marginTop: 22, lineHeight: 1.5 },
+  pix: { marginTop: 18, padding: 10, flexDirection: "row", alignItems: "center", backgroundColor: "#F4F0FB", borderRadius: 4 },
+  pixQr: { width: 96, height: 96, marginRight: 14 },
   rodape: { position: "absolute", bottom: 24, left: 36, right: 36, textAlign: "center", fontSize: 8, color: "#999", borderTop: "0.5 solid #ddd", paddingTop: 6 },
 });
 
@@ -142,6 +145,18 @@ export function DocumentoOrcamento({ d }: { d: DadosOrcamento }) {
               <Text>{d.observacoes}</Text>
             </>
           )}
+        </View>
+
+        <View style={s.pix} wrap={false}>
+          {/* eslint-disable-next-line jsx-a11y/alt-text */}
+          <Image src={d.pixQr} style={s.pixQr} />
+          <View style={{ flex: 1, lineHeight: 1.4 }}>
+            <Text style={{ fontSize: 12, fontWeight: "bold", color: ROXO }}>Pague com PIX</Text>
+            <Text>Aponte a câmera do app do seu banco para o código e digite o valor.</Text>
+            <Text style={{ marginTop: 4 }}>
+              Chave PIX (CNPJ): <Text style={s.negrito}>65.665.472/0001-09</Text>
+            </Text>
+          </View>
         </View>
 
         <Text style={s.rodape} fixed>
