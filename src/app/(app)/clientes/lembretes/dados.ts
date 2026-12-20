@@ -7,7 +7,7 @@ import { REGRAS, montarLembretes, type LinhaLembrete, type PedidoLembrete, type 
 export const lerLembretes = cache(async () => {
   const supabase = await createClient();
   const [clientes, pedidos, linhas, config] = await Promise.all([
-    supabase.from("clientes").select("id, nome, whatsapp"),
+    supabase.from("clientes").select("id, nome, whatsapp, email, tipo"),
     supabase
       .from("pedidos")
       .select(

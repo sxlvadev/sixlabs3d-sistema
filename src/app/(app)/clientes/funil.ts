@@ -1,7 +1,8 @@
 import { DIAS_PARADO, MOTIVOS, diaDe, diasEntre, diasParado, haDias, infoStatus, totaisPedido, type Canal, type Motivo } from "../pedidos/tipos";
+import { prefereEmail } from "./emails";
 import type { Lembrete } from "./lembretes/lembretes";
 
-export type ClienteFunil = { id: string; nome: string; whatsapp: string | null; observacoes: string | null; created_at: string };
+export type ClienteFunil = { id: string; nome: string; whatsapp: string | null; email?: string | null; tipo?: string; observacoes: string | null; created_at: string };
 export type PedidoFunil = {
   id: string;
   numero: number;
@@ -29,6 +30,11 @@ export type CardFunil = {
   parado: boolean;
   valor?: number;
   whatsapp: string | null;
+  clienteId: string | null;
+  email: string | null;
+  porEmail: boolean;
+  /** já houve mensagem ou mudança de etapa depois da criação */
+  contatado: boolean;
   negociando: boolean;
   /** lembrete criado pelo dono para este orçamento ou contato */
   lembrete?: { texto: string; agora: boolean };
@@ -83,6 +89,10 @@ export function montarFunil(clientes: ClienteFunil[], pedidos: PedidoFunil[], ho
       parado: aberto && p.dias >= DIAS_PARADO,
       valor: p.total,
       whatsapp: c?.whatsapp ?? null,
+      clienteId: p.cliente_id,
+      email: c?.email ?? null,
+      porEmail: prefereEmail(c),
+      contatado: !!p.contato_em,
       negociando: p.negociando,
       lembrete: aberto ? lembrete((l) => (l.pedidoId ? l.pedidoId === p.id : !!p.cliente_id && l.clienteId === p.cliente_id)) : undefined,
     };
@@ -123,6 +133,10 @@ export function montarFunil(clientes: ClienteFunil[], pedidos: PedidoFunil[], ho
         tempo: textoTempo(dias),
         parado: dias >= DIAS_PARADO,
         whatsapp: c.whatsapp,
+        clienteId: c.id,
+        email: c.email ?? null,
+        porEmail: prefereEmail(c),
+        contatado: false,
         negociando: false,
         lembrete: lembrete((l) => l.clienteId === c.id),
       })),

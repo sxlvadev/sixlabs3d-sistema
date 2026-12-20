@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Check, MessageCircle } from "lucide-react";
 import { iniciais } from "@/lib/format";
 import { mudarOrcamento } from "../../pedidos/funil-actions";
+import { EnviarEmail } from "../EnviarEmail";
 import { resolverLembrete } from "./actions";
 import type { Lembrete } from "./lembretes";
 
@@ -28,6 +29,10 @@ export function ItemLembrete({ l, naFicha }: { l: Lembrete; naFicha?: boolean })
 
   const nome = l.cliente ?? "Sem cliente";
   const agora = l.grupo === "atrasado" || l.grupo === "hoje";
+  const principal = `flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-md text-[13px] font-bold ${naFicha ? "" : "md:px-3"} ${
+    agora ? "bg-roxo text-white hover:bg-roxo-escuro" : "bg-zinc-100 hover:brightness-95"
+  }`;
+  const secundario = "grid size-10 shrink-0 place-items-center rounded-md bg-zinc-100 hover:brightness-95";
   return (
     <li className="py-2.5">
       <div className="flex items-center gap-2 md:gap-3">
@@ -61,18 +66,28 @@ export function ItemLembrete({ l, naFicha }: { l: Lembrete; naFicha?: boolean })
           </span>
         </Link>
         {!naFicha && <span className={`shrink-0 text-xs font-bold whitespace-nowrap max-md:hidden ${agora ? "text-roxo" : "text-cinza/60"}`}>{l.quando}</span>}
+        {l.email && (
+          <EnviarEmail
+            compacto
+            clienteId={l.clienteId}
+            pedidoId={l.pedidoId}
+            para={l.email}
+            assunto={l.assunto}
+            texto={l.texto}
+            anexar={l.orcamento}
+            className={l.porEmail ? `order-last ${principal}` : secundario}
+          />
+        )}
         <a
           href={l.whatsapp}
           target="_blank"
           rel="noreferrer"
           onClick={() => l.orcamento && rodar(contato)}
           aria-label={`Abrir WhatsApp com mensagem pronta para ${nome}`}
-          className={`flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-md text-[13px] font-bold ${naFicha ? "" : "md:px-3"} ${
-            agora ? "bg-roxo text-white hover:bg-roxo-escuro" : "bg-zinc-100 hover:brightness-95"
-          }`}
+          className={l.porEmail ? secundario : principal}
         >
           <MessageCircle className="size-[15px]" strokeWidth={2} aria-hidden />
-          {!naFicha && <span className="max-md:hidden">Mensagem</span>}
+          {!naFicha && !l.porEmail && <span className="max-md:hidden">Mensagem</span>}
         </a>
       </div>
       {aberto && (

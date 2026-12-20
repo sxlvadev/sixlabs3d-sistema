@@ -15,7 +15,7 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 async function Carregar() {
   const supabase = await createClient();
   const [{ data: clientes, error }, { data: pedidos, error: erroPedidos }, lembretes] = await Promise.all([
-    supabase.from("clientes").select("id, nome, whatsapp, observacoes, created_at"),
+    supabase.from("clientes").select("id, nome, whatsapp, email, tipo, observacoes, created_at"),
     supabase
       .from("pedidos")
       .select(

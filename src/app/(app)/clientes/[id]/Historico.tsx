@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { Banknote, ClipboardList, MessageSquare, X } from "lucide-react";
+import { Banknote, ClipboardList, Mail, MessageSquare, X } from "lucide-react";
 import { Icone } from "@/components/Icone";
 import { excluirNota, salvarNota } from "../actions";
 import type { Evento } from "./ficha";
@@ -11,9 +11,10 @@ const FILTROS = [
   { valor: "tudo", rotulo: "Tudo" },
   { valor: "pedido", rotulo: "Pedidos" },
   { valor: "pagamento", rotulo: "Pagamentos" },
+  { valor: "email", rotulo: "E-mails" },
   { valor: "nota", rotulo: "Notas" },
 ] as const;
-const ICONE = { pedido: ClipboardList, pagamento: Banknote, nota: MessageSquare };
+const ICONE = { pedido: ClipboardList, pagamento: Banknote, nota: MessageSquare, email: Mail };
 
 export function Historico({ cliente, eventos }: { cliente: string; eventos: Evento[] }) {
   const [filtro, setFiltro] = useState<(typeof FILTROS)[number]["valor"]>("tudo");
@@ -34,7 +35,7 @@ export function Historico({ cliente, eventos }: { cliente: string; eventos: Even
     <section className="min-w-0 space-y-3 rounded-xl bg-superficie p-4 md:px-[18px] lg:order-first">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[11px] font-bold tracking-wider text-cinza/75 uppercase">Histórico</h2>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {FILTROS.map((f) => (
             <button
               key={f.valor}

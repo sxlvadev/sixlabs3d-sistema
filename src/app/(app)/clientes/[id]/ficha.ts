@@ -1,6 +1,7 @@
 import { reais } from "@/lib/format";
 import { FORMAS, aReceber, type Forma } from "../../pedidos/pagamentos";
 import { MOTIVOS, diaDe, diasEntre, diasParado, formatarData, haDias, totaisPedido, type Canal } from "../../pedidos/tipos";
+import { situacaoEmail, type Email } from "../emails";
 import { DIAS_SUMIDO, resumoItens } from "../funil";
 
 export type PedidoFicha = {
@@ -23,7 +24,7 @@ export type Nota = { id: string; texto: string; created_at: string };
 
 export type Evento = {
   chave: string;
-  tipo: "pedido" | "pagamento" | "nota";
+  tipo: "pedido" | "pagamento" | "nota" | "email";
   titulo: string;
   detalhe: string;
   quando: string;
@@ -32,7 +33,7 @@ export type Evento = {
   nota?: string;
 };
 
-export function montarFicha(pedidos: PedidoFicha[], notas: Nota[], hoje: string) {
+export function montarFicha(pedidos: PedidoFicha[], notas: Nota[], hoje: string, emails: Email[] = []) {
   const lista = pedidos.map((p) => {
     const total = totaisPedido(
       (p.pedido_itens ?? []).map((i) => ({ quantidade: Number(i.quantidade), preco_unitario: Number(i.preco_unitario), custo_unitario: Number(i.custo_unitario) })),
@@ -71,6 +72,8 @@ export function montarFicha(pedidos: PedidoFicha[], notas: Nota[], hoje: string)
       });
   }
   for (const n of notas) eventos.push({ chave: `nota-${n.id}`, tipo: "nota", titulo: n.texto, detalhe: "Nota sua", dia: diaDe(n.created_at), ts: n.created_at, nota: n.id });
+  for (const e of emails)
+    eventos.push({ chave: `email-${e.id}`, tipo: "email", titulo: e.assunto, detalhe: `E-mail para ${e.para} · ${situacaoEmail(e)}`, dia: diaDe(e.enviado_em), ts: e.enviado_em });
   eventos.sort((a, b) => b.dia.localeCompare(a.dia) || Date.parse(b.ts) - Date.parse(a.ts));
 
   const porData = [...lista].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));

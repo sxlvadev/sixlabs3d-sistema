@@ -49,6 +49,7 @@ Precisa de Node.js 20+.
 2. Copie `.env.example` para `.env.local` e preencha:
    - `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: painel do Supabase → Project Settings → API.
    - `GEMINI_API_KEY`: para o assistente (opcional; sem ela o assistente avisa que falta a chave).
+   - `GMAIL_USUARIO` e `GMAIL_SENHA_APP`: para enviar e-mails (opcional). A senha é uma "senha de app" do Google, não a da conta.
    - `BAMBU_TOKEN`, `BAMBU_UID`, `BAMBU_SERIAL`: para o card da impressora (opcional). Gere com `scripts/bambu-token.ps1`; o token vence em ~3 meses.
 3. Rode:
    ```bash
@@ -60,7 +61,7 @@ Precisa de Node.js 20+.
 
 ## Banco de dados
 
-As migrações ficam em `supabase/migrations/`, numeradas (`0001` a `0013`). Para um banco novo, rode todas em ordem no **SQL Editor** do painel do Supabase. Depois crie o usuário em Authentication → Users (não há tela de cadastro).
+As migrações ficam em `supabase/migrations/`, numeradas (`0001` a `0019`). Para um banco novo, rode todas em ordem no **SQL Editor** do painel do Supabase. Depois crie o usuário em Authentication → Users (não há tela de cadastro).
 
 Regras importantes, já garantidas pelas funções do banco:
 

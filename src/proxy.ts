@@ -29,7 +29,10 @@ export async function proxy(request: NextRequest) {
 
   const naLogin = request.nextUrl.pathname.startsWith("/login");
 
-  if (!user && !naLogin) {
+  // links que vão nos e-mails: quem recebe não tem login
+  const doEmail = request.nextUrl.pathname.startsWith("/email/");
+
+  if (!user && !naLogin && !doEmail) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   if (user && naLogin) {

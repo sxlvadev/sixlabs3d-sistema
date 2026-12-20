@@ -2,14 +2,32 @@
 
 import { useState, useTransition } from "react";
 import { MessageCircle, MoreVertical } from "lucide-react";
+import { EnviarEmail, type EmailPronto } from "../clientes/EnviarEmail";
 import { moverPedido } from "../kanban/actions";
 import { mudarOrcamento, type MudancaOrcamento } from "./funil-actions";
 import { MOTIVOS, type Motivo } from "./tipos";
 
 const opcao = "flex min-h-10 flex-1 items-center justify-center rounded-md bg-zinc-100 px-2.5 text-xs font-bold whitespace-nowrap hover:brightness-95 disabled:opacity-60";
 
-/** Cobrar no WhatsApp, trocar a etapa, fechar ou marcar como perdido. Usado no funil e na tela do pedido. */
-export function AcoesOrcamento({ id, whatsapp, negociando, perdido }: { id: string; whatsapp: string; negociando: boolean; perdido?: Motivo | null }) {
+const principal = "flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-md bg-roxo-claro text-xs font-bold whitespace-nowrap text-roxo hover:brightness-95";
+const icone = "grid size-10 shrink-0 place-items-center rounded-md text-cinza/60 hover:bg-zinc-100";
+
+/** Cobrar no WhatsApp ou por e-mail (`porEmail` = o e-mail é o botão principal), trocar a etapa, fechar ou marcar como perdido. Usado no funil e na tela do pedido. */
+export function AcoesOrcamento({
+  id,
+  whatsapp,
+  email,
+  porEmail,
+  negociando,
+  perdido,
+}: {
+  id: string;
+  whatsapp: string;
+  email?: EmailPronto;
+  porEmail?: boolean;
+  negociando: boolean;
+  perdido?: Motivo | null;
+}) {
   const [menu, setMenu] = useState<"" | "etapas" | "motivos">("");
   const [erro, setErro] = useState("");
   const [ocupado, iniciar] = useTransition();
@@ -30,21 +48,24 @@ export function AcoesOrcamento({ id, whatsapp, negociando, perdido }: { id: stri
         </button>
       ) : (
         <div className="flex gap-1.5">
+          {porEmail && email && <EnviarEmail {...email} className={principal} />}
           <a
             href={whatsapp}
             target="_blank"
             rel="noreferrer"
             onClick={() => mudar("contato")}
-            className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-md bg-roxo-claro text-xs font-bold whitespace-nowrap text-roxo hover:brightness-95"
+            aria-label={porEmail ? "Mensagem no WhatsApp" : undefined}
+            className={porEmail ? icone : principal}
           >
-            <MessageCircle className="size-3.5" strokeWidth={2.2} aria-hidden /> Mensagem
+            <MessageCircle className={porEmail ? "size-4" : "size-3.5"} strokeWidth={2.2} aria-hidden /> {!porEmail && "Mensagem"}
           </a>
+          {!porEmail && email && <EnviarEmail {...email} compacto className={icone} />}
           <button
             type="button"
             onClick={() => setMenu((m) => (m ? "" : "etapas"))}
             aria-label="Mudar etapa"
             aria-expanded={!!menu}
-            className="grid size-10 place-items-center rounded-md text-cinza/60 hover:bg-zinc-100"
+            className={icone}
           >
             <MoreVertical className="size-4" aria-hidden />
           </button>

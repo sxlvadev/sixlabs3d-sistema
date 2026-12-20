@@ -8,7 +8,7 @@ import { Icone } from "@/components/Icone";
 import { AcoesOrcamento } from "../pedidos/AcoesOrcamento";
 import { infoCanal } from "../pedidos/tipos";
 import type { CardFunil, ColunaFunil } from "./funil";
-import { mensagem } from "./mensagens";
+import { assuntoEmail, mensagem } from "./mensagens";
 
 const MARCA = { contato: "bg-cinza/30", orcamento: "bg-amber-400", negociando: "bg-roxo/70", fechado: "bg-roxo" };
 
@@ -60,7 +60,8 @@ export function QuadroFunil({ colunas }: { colunas: ColunaFunil[] }) {
 
 function Card({ card, orcamento }: { card: CardFunil; orcamento: boolean }) {
   const canal = card.canal && infoCanal(card.canal);
-  const texto = mensagem("retomar", { cliente: card.nome === "Sem cliente" ? null : card.nome, itens: card.descricao, valor: card.valor });
+  const dados = { cliente: card.nome === "Sem cliente" ? null : card.nome, itens: card.descricao, valor: card.valor };
+  const texto = mensagem("retomar", dados);
   return (
     <article className="space-y-2 rounded-[10px] bg-zinc-50 p-3">
       <Link href={card.href} className="block space-y-2 hover:brightness-[1.08]">
@@ -90,6 +91,20 @@ function Card({ card, orcamento }: { card: CardFunil; orcamento: boolean }) {
         <AcoesOrcamento
           id={card.id}
           negociando={card.negociando}
+          porEmail={card.porEmail}
+          email={
+            card.email
+              ? {
+                  clienteId: card.clienteId,
+                  pedidoId: card.id,
+                  para: card.email,
+                  assunto: assuntoEmail({ numero: card.numero!, status: "orcamento" }),
+                  // o primeiro e-mail apresenta o orçamento; depois, retoma
+                  texto: card.contatado ? texto : mensagem("enviar", dados),
+                  anexar: true,
+                }
+              : undefined
+          }
           whatsapp={linkWhatsApp(card.whatsapp, texto) ?? `https://wa.me/?text=${encodeURIComponent(texto)}`}
         />
       )}

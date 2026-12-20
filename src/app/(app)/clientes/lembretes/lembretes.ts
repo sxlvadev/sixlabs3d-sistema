@@ -1,8 +1,9 @@
 import { linkWhatsApp, reais } from "@/lib/format";
 import { aReceber } from "../../pedidos/pagamentos";
 import { DIAS_PARADO, diaDe, diasEntre, formatarData, haDias, somarDias, totaisPedido } from "../../pedidos/tipos";
+import { prefereEmail } from "../emails";
 import { DIAS_SUMIDO, resumoItens } from "../funil";
-import { mensagem, type Modelo } from "../mensagens";
+import { assuntoEmail, mensagem, type Modelo } from "../mensagens";
 
 const DIAS_POSVENDA = 7;
 /** pós-venda que ninguém fez some depois disso */
@@ -18,7 +19,7 @@ export const REGRAS = [
 ] as const;
 export type Regra = (typeof REGRAS)[number]["chave"];
 
-export type ClienteLembrete = { id: string; nome: string; whatsapp: string | null };
+export type ClienteLembrete = { id: string; nome: string; whatsapp: string | null; email?: string | null; tipo?: string };
 export type PedidoLembrete = {
   id: string;
   numero: number;
@@ -47,6 +48,10 @@ export type Lembrete = {
   orcamento: boolean;
   href: string;
   whatsapp: string;
+  email: string | null;
+  porEmail: boolean;
+  assunto: string;
+  texto: string;
   data: string;
   quando: string;
   grupo: "atrasado" | "hoje" | "proximos" | "depois";
@@ -97,6 +102,10 @@ export function montarLembretes(
       href: l.pedido ? `/pedidos/${l.pedido.id}` : `/clientes/${l.clienteId}`,
       // sem número no cadastro, o WhatsApp abre para escolher a conversa
       whatsapp: linkWhatsApp(c?.whatsapp, texto) ?? `https://wa.me/?text=${encodeURIComponent(texto)}`,
+      email: c?.email ?? null,
+      porEmail: prefereEmail(c),
+      assunto: assuntoEmail(l.pedido),
+      texto,
       data: l.data,
       quando: quandoTexto(l.data, hoje),
       grupo: l.data < hoje ? "atrasado" : l.data === hoje ? "hoje" : l.data <= limite ? "proximos" : "depois",

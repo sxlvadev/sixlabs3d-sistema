@@ -5,6 +5,9 @@ import { ChevronLeft, MessageCircle, Pencil, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatarCnpj, formatarTelefone, iniciais, linkWhatsApp, reais } from "@/lib/format";
 import { diaDe, haDias, hojeISO, infoCanal, infoStatus } from "../../pedidos/tipos";
+import { EnviarEmail } from "../EnviarEmail";
+import { COLUNAS_EMAIL, prefereEmail, type Email } from "../emails";
+import { assuntoEmail, mensagem } from "../mensagens";
 import { ItemLembrete } from "../lembretes/ItemLembrete";
 import { lerLembretes } from "../lembretes/dados";
 import { Historico } from "./Historico";
@@ -17,7 +20,7 @@ const titulo = "text-[11px] font-bold tracking-wider text-cinza/75 uppercase";
 async function Carregar({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data: c }, { data: pedidos, error }, { data: notas, error: erroNotas }, lembretes] = await Promise.all([
+  const [{ data: c }, { data: pedidos, error }, { data: notas, error: erroNotas }, lembretes, { data: emails }] = await Promise.all([
     supabase.from("clientes").select("id, nome, whatsapp, email, tipo, cnpj, observacoes, created_at").eq("id", id).maybeSingle(),
     supabase
       .from("pedidos")
@@ -27,12 +30,13 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
       .eq("cliente_id", id),
     supabase.from("notas_cliente").select("id, texto, created_at").eq("cliente_id", id),
     lerLembretes(),
+    supabase.from("emails").select(COLUNAS_EMAIL).eq("cliente_id", id),
   ]);
   if (error || erroNotas) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar a ficha.</p>;
   if (!c) notFound();
 
   const hoje = hojeISO();
-  const f = montarFicha((pedidos ?? []) as unknown as PedidoFicha[], (notas ?? []) as Nota[], hoje);
+  const f = montarFicha((pedidos ?? []) as unknown as PedidoFicha[], (notas ?? []) as Nota[], hoje, (emails ?? []) as Email[]);
   const desde = diaDe(c.created_at);
   const mes = new Date(desde + "T12:00:00Z").toLocaleDateString("pt-BR", {
     timeZone: "UTC",
@@ -40,6 +44,9 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
     ...(desde.slice(0, 4) === hoje.slice(0, 4) ? {} : { year: "numeric" }),
   });
   const wa = linkWhatsApp(c.whatsapp);
+  const porEmail = prefereEmail(c);
+  const destaque = "bg-roxo text-white hover:bg-roxo-escuro";
+  const comum = "bg-zinc-100 hover:brightness-95";
   const doCliente = (lembretes?.lista ?? []).filter((l) => l.clienteId === c.id);
   const numeros = (ns: number[]) => ns.map((n) => `#${n}`).join(", ");
   const dados = [
@@ -65,11 +72,20 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
             {[`Cliente desde ${mes}`, f.origem && `veio por ${infoCanal(f.origem).rotulo}`, f.ultimo != null && `último pedido ${haDias(f.ultimo)}`].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <div className="flex w-full gap-2 sm:w-auto">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           {wa && (
-            <a href={wa} target="_blank" rel="noreferrer" className={`${botao} bg-roxo text-white hover:bg-roxo-escuro`}>
+            <a href={wa} target="_blank" rel="noreferrer" className={`${botao} ${porEmail ? comum : `order-first ${destaque}`}`}>
               <MessageCircle className="size-4" strokeWidth={2} aria-hidden /> WhatsApp
             </a>
+          )}
+          {c.email && (
+            <EnviarEmail
+              clienteId={c.id}
+              para={c.email}
+              assunto={assuntoEmail()}
+              texto={mensagem("livre", { cliente: c.nome })}
+              className={`${botao} ${porEmail ? `order-first ${destaque}` : comum}`}
+            />
           )}
           <Link href={`/pedidos/novo?cliente=${c.id}`} className={`${botao} bg-zinc-100 hover:brightness-95`}>
             <Plus className="size-4" strokeWidth={2.5} aria-hidden /> Pedido
