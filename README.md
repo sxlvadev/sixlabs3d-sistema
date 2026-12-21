@@ -1,99 +1,68 @@
-# SixLabs3D · Gestão
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/marca/logo-horizontal-escuro.png">
+  <img src="public/marca/logo-horizontal.png" alt="SixLabs3D" width="260">
+</picture>
 
-Sistema interno da **SixLabs3D** (impressão 3D, São Luís-MA): pedidos, custos, estoque de filamento, produção e recebimentos num lugar só. Feito para um usuário (o dono), usado principalmente pelo celular.
+# Gestão de impressão 3D
 
-**Produção:** https://sixlabs3d-sistema.vercel.app
+A SixLabs3D usa este sistema para acompanhar cada encomenda desde o primeiro contato até a entrega e o pós-venda. Pelo celular, é possível calcular o preço de uma peça, enviar o orçamento, organizar a fila da impressora e conferir quanto falta receber.
 
-## O que o sistema faz
+[Abrir o sistema](https://sixlabs3d-sistema.vercel.app) · Acesso interno · Tema claro e escuro
 
-| Tela | Para quê |
-|---|---|
-| **Início** | Faturamento do mês, pedidos em andamento, valor a receber, fila de impressão, orçamentos abertos, status da impressora, pedidos atrasados, entregas dos próximos 7 dias e filamento acabando. |
-| **Pedidos** | Cria e edita pedidos com itens únicos (cada peça nasce no pedido). Calcula custo e **preço automático** (custo + margem, arredondado para cima em R$ 0,50); o preço pode ser digitado à mão quando o automático não servir. Itens com cores, variações, foto e link do modelo. Cliente com sugestões do cadastro; nome novo é cadastrado ao salvar. |
-| **Assistente** | Botão flutuante: você descreve o pedido em texto livre ("3 chaveiros pra Ana, 16 g e 1h20 cada, entrega sexta…") e a IA preenche o formulário. |
-| **Orçamento PDF** | Gera o orçamento com logo, dados da empresa, itens, cores, validade e observações. |
-| **Pagamentos** | Registra sinal/pagamentos por pedido (PIX, dinheiro, cartão). Do "Aprovado" em diante, o que falta aparece como "a receber". |
-| **Kanban** | Orçamento → Aprovado → Produzindo → Acabamento → Pronto → Entregue, arrastando os cartões. Destaca atrasados. Ao chegar em "Pronto", o filamento é baixado do estoque (uma vez só). |
-| **Fila de impressão** | Pedidos aprovados e em produção em ordem, com previsão de término pelas horas de impressão por dia. |
-| **Filamento** | Rolos com material, cor, preço/kg e gramas restantes; ajustes de estoque ficam registrados. |
-| **Relatório** | Resumo do mês (pedidos entregues): faturamento, lucro, filamento e horas gastos, por canal de origem. |
-| **Clientes** | Funil de orçamentos (contato, enviado, negociando, fechado), aviso de orçamento parado, mensagem pronta no WhatsApp e perdidos com motivo; ficha com total comprado, a receber, histórico e notas; lembretes automáticos e seus, com mensagem pronta; cadastro com WhatsApp, PF/PJ e CNPJ. |
-| **Configurações** | Tarifa de energia, consumo da impressora, desgaste, hora de acabamento, margens, validade do orçamento, horas de impressão por dia. |
+## Início
 
-Tema claro/escuro, interface toda em português e valores em R$.
+O painel reúne os pedidos atrasados, as entregas dos próximos sete dias e os rolos de filamento que estão acabando. Também mostra a fila de impressão, o estado da impressora, os orçamentos em aberto, os pedidos em andamento, o faturamento do mês e o saldo a receber.
 
-## Como o custo é calculado
+## Pedidos e preços
 
-Por peça: **filamento** (g ÷ 1000 × preço/kg) + **energia** (h × W ÷ 1000 × tarifa) + **desgaste** (h × R$/h) + **acabamento** (h × R$/h), tudo × (1 + margem de falha).
-Preço sugerido = custo × (1 + margem de lucro). As funções ficam em `src/lib/custos.ts` e os parâmetros na tabela `configuracoes`.
+Cada peça é criada no próprio pedido, com quantidade, cores, variações, foto e link do modelo 3D. Ao digitar o nome do cliente, o sistema sugere cadastros existentes. Se o cliente for novo, o cadastro é criado ao salvar.
 
-Cada item guarda peso, tempo, custo e preço do momento em que foi salvo: mudar uma configuração não altera pedidos antigos.
+O **assistente de IA** preenche o formulário a partir de uma descrição em linguagem natural. Por exemplo:
 
-## Tecnologia
+> 3 chaveiros para a Ana, 16 g e 1h20 de impressão cada, entrega na sexta.
 
-- [Next.js 16](https://nextjs.org) (App Router, Server Actions) + React 19 + TypeScript
-- Tailwind CSS v4, fonte Montserrat
-- [Supabase](https://supabase.com): banco Postgres, login (um usuário, sem cadastro), RLS em todas as tabelas, Storage para fotos
-- `@react-pdf/renderer` para o PDF, `@dnd-kit` para o Kanban
-- Assistente: API compatível com OpenAI (Gemini por padrão)
-- Deploy na Vercel
+| Recurso | Como funciona |
+| --- | --- |
+| Custo por peça | Soma filamento, energia, desgaste da impressora e acabamento. Depois aplica a margem de falha. |
+| Impressão multicolorida | Considera o peso de cada cor e distribui a purga proporcionalmente entre elas. |
+| Peças por bandeja | Divide o peso e o tempo da bandeja entre as peças para calcular o custo unitário. Para planejar a fila, conta bandejas inteiras. |
+| Preço sugerido | Aplica a margem de lucro sobre o custo e arredonda para cima em múltiplos de R$ 0,50. O preço também pode ser definido manualmente. |
 
-## Rodar no computador
+**Exemplo de produção** — Se cabem 4 peças por bandeja e cada impressão leva 2 horas, um pedido de 10 peças ocupa 3 bandejas e reserva 6 horas de impressora na previsão da fila.
 
-Precisa de Node.js 20+.
+## Orçamentos e envio
 
-1. Instale as dependências:
-   ```bash
-   npm install
-   ```
-2. Copie `.env.example` para `.env.local` e preencha:
-   - `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: painel do Supabase → Project Settings → API.
-   - `GEMINI_API_KEY`: para o assistente (opcional; sem ela o assistente avisa que falta a chave).
-   - `GMAIL_USUARIO` e `GMAIL_SENHA_APP`: para enviar e-mails (opcional). A senha é uma "senha de app" do Google, não a da conta.
-   - `BAMBU_TOKEN`, `BAMBU_UID`, `BAMBU_SERIAL`: para o card da impressora (opcional). Gere com `scripts/bambu-token.ps1`; o token vence em ~3 meses.
-3. Rode:
-   ```bash
-   npm run dev
-   ```
-   e abra http://localhost:3000.
+- O PDF inclui a marca, os dados da empresa, as peças, as cores, os valores, a validade, as observações e um QR Code para pagamento via PIX.
+- Antes de enviar por e-mail, o responsável revisa a mensagem. O cliente recebe um link para consultar o orçamento sem entrar no sistema.
+- O histórico preserva a versão enviada do PDF e distingue o aviso de abertura do e-mail da visualização do orçamento.
 
-> O ambiente local usa o **mesmo banco** da produção. O que for salvo localmente vale de verdade.
+## Clientes e acompanhamento comercial
 
-## Banco de dados
+O funil organiza os clientes por **Contato → Orçamento enviado → Negociando → Fechados no mês**. Orçamentos sem contato há três dias ou mais ganham destaque. Se a negociação não avançar, é possível registrar o motivo da perda.
 
-As migrações ficam em `supabase/migrations/`, numeradas (`0001` a `0019`). Para um banco novo, rode todas em ordem no **SQL Editor** do painel do Supabase. Depois crie o usuário em Authentication → Users (não há tela de cadastro).
+A ficha reúne dados de pessoa física ou jurídica, WhatsApp, e-mail, CNPJ, notas, pedidos, pagamentos, total comprado e saldo pendente. Para empresas com e-mail cadastrado, o envio por e-mail aparece como opção principal.
 
-Regras importantes, já garantidas pelas funções do banco:
+Os **lembretes automáticos** ajudam a retomar orçamentos, avisar que uma peça está pronta, fazer o pós-venda e procurar clientes inativos. Também é possível criar um lembrete próprio, vinculá-lo a um pedido, adiar ou concluir o contato e usar mensagens prontas no WhatsApp.
 
-- Pedido e itens são salvos juntos pela função `salvar_pedido` (transação).
-- Status muda só por `mudar_status_pedido`, que faz a baixa de filamento.
-- Estoque de filamento muda só por `ajustar_filamento`, que registra o motivo em `movimentacoes_filamento`.
+## Produção e estoque
 
-## Publicar
+**Orçamento → Aprovado → Produzindo → Acabamento → Pronto → Entregue**
 
-Todo push na branch `main` do GitHub publica sozinho na Vercel. As mesmas variáveis do `.env.local` precisam estar em Vercel → Settings → Environment Variables.
+- **Kanban** — Arraste os cartões entre as etapas e identifique os pedidos atrasados.
+- **Fila de impressão** — Consulte a ordem dos pedidos aprovados e em produção. A previsão de término considera as horas de impressão disponíveis por dia.
+- **Bambu Lab** — Acompanhe o progresso da impressão, o tempo restante, a camada atual e as temperaturas do bico e da mesa.
+- **Filamentos** — Consulte material, cor, preço por quilo e gramas restantes de cada rolo. Os ajustes ficam registrados no histórico de movimentações.
 
-Antes de publicar:
+O estoque é descontado uma única vez quando o pedido chega a **Pronto**, inclusive se ele passar direto para **Entregue**. Editar os itens após a baixa não gera um novo desconto.
 
-```bash
-npx tsc --noEmit
-npm run lint
-npm run build
-```
+## Pagamentos e resultados
 
-## Estrutura
+O sistema registra sinais e pagamentos parciais por PIX, dinheiro ou cartão. A partir da aprovação, o saldo pendente entra no **total a receber**.
 
-```
-src/
-  app/
-    (app)/          telas com login: pedidos, kanban, fila, filamentos, clientes, relatorio, configuracoes
-    login/          tela de entrada
-  components/       peças compartilhadas (menu, assistente, card da impressora…)
-  lib/              custos, leitura de dados, formatação, Supabase, fotos
-  proxy.ts          proteção das rotas (no Next 16 o middleware se chama proxy)
-supabase/migrations/   SQL do banco
-scripts/               bambu-token.ps1
-public/marca/          logos
-```
+O **faturamento mensal** considera a data de entrega. Por exemplo, se um pedido de R$ 150 for aprovado em março com R$ 50 de sinal, ficam R$ 100 a receber. Se a entrega acontecer em abril, os R$ 150 entram no faturamento de abril.
 
-Convenções de código e regras de negócio detalhadas: [`CLAUDE.md`](CLAUDE.md).
+O relatório permite comparar faturamento e lucro entre meses, conferir a margem de lucro, consultar o consumo de filamento e as horas de impressão e analisar os resultados por canal de origem.
+
+## Configurações
+
+É possível ajustar a tarifa de energia, o consumo e o desgaste da impressora, o valor da hora de acabamento, as margens de falha e lucro, a validade dos orçamentos, as horas diárias de impressão e os lembretes automáticos. Alterações nos parâmetros de custo preservam os valores já salvos nos pedidos.
