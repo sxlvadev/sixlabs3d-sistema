@@ -11,11 +11,17 @@ A SixLabs3D usa este sistema para acompanhar cada encomenda desde o primeiro con
 
 ![Tela de entrada da SixLabs3D](docs/telas/entrada.jpg)
 
+*Os nomes de clientes e os valores financeiros foram ocultados nas capturas.*
+
 ## Início
+
+![Painel de pedidos, alertas e entregas](docs/telas/painel.jpg)
 
 O painel reúne os pedidos atrasados, as entregas dos próximos sete dias e os rolos de filamento que estão acabando. Também mostra a fila de impressão, o estado da impressora, os orçamentos em aberto, os pedidos em andamento, o faturamento do mês e o saldo a receber.
 
 ## Pedidos e preços
+
+![Pedidos em aberto com filtros por etapa](docs/telas/pedidos.jpg)
 
 Cada peça é criada no próprio pedido, com quantidade, cores, variações, foto e link do modelo 3D. Ao digitar o nome do cliente, o sistema sugere cadastros existentes. Se o cliente for novo, o cadastro é criado ao salvar.
 
@@ -25,7 +31,7 @@ O **assistente de IA** preenche o formulário a partir de uma descrição em lin
 
 > 3 chaveiros para a Ana, 16 g e 1h20 de impressão cada, entrega na sexta.
 
- <details>
+<details>
 <summary>Ver o assistente de pedidos</summary>
 
 ![Assistente de pedidos aberto](docs/telas/assistente.jpg)
@@ -49,6 +55,8 @@ O **assistente de IA** preenche o formulário a partir de uma descrição em lin
 
 ## Clientes e acompanhamento comercial
 
+![Funil de vendas e lembretes de contato](docs/telas/clientes.jpg)
+
 O funil organiza os clientes por **Contato → Orçamento enviado → Negociando → Fechados no mês**. Orçamentos sem contato há três dias ou mais ganham destaque. Se a negociação não avançar, é possível registrar o motivo da perda.
 
 A ficha reúne dados de pessoa física ou jurídica, WhatsApp, e-mail, CNPJ, notas, pedidos, pagamentos, total comprado e saldo pendente. Para empresas com e-mail cadastrado, o envio por e-mail aparece como opção principal.
@@ -57,12 +65,18 @@ Os **lembretes automáticos** ajudam a retomar orçamentos, avisar que uma peça
 
 ## Produção e estoque
 
+![Kanban de produção](docs/telas/kanban.jpg)
+
 **Orçamento → Aprovado → Produzindo → Acabamento → Pronto → Entregue**
 
 - **Kanban** — Arraste os cartões entre as etapas e identifique os pedidos atrasados.
 - **Fila de impressão** — Consulte a ordem dos pedidos aprovados e em produção. A previsão de término considera as horas de impressão disponíveis por dia.
 - **Bambu Lab** — Acompanhe o progresso da impressão, o tempo restante, a camada atual e as temperaturas do bico e da mesa.
 - **Filamentos** — Consulte material, cor, preço por quilo e gramas restantes de cada rolo. Os ajustes ficam registrados no histórico de movimentações.
+
+![Fila de impressão e previsão de término](docs/telas/fila.jpg)
+
+![Estoque por material e cor](docs/telas/filamentos.jpg)
 
 O estoque é descontado uma única vez quando o pedido chega a **Pronto**, inclusive se ele passar direto para **Entregue**. Editar os itens após a baixa não gera um novo desconto.
 
@@ -75,6 +89,8 @@ O estoque é descontado uma única vez quando o pedido chega a **Pronto**, inclu
 
 ## Pagamentos e resultados
 
+![Relatório mensal e evolução dos últimos seis meses](docs/telas/relatorio.jpg)
+
 O sistema registra sinais e pagamentos parciais por PIX, dinheiro ou cartão. A partir da aprovação, o saldo pendente entra no **total a receber**.
 
 O **faturamento mensal** considera a data de entrega. Por exemplo, se um pedido de R$ 150 for aprovado em março com R$ 50 de sinal, ficam R$ 100 a receber. Se a entrega acontecer em abril, os R$ 150 entram no faturamento de abril.
@@ -82,5 +98,7 @@ O **faturamento mensal** considera a data de entrega. Por exemplo, se um pedido 
 O relatório permite comparar faturamento e lucro entre meses, conferir a margem de lucro, consultar o consumo de filamento e as horas de impressão e analisar os resultados por canal de origem.
 
 ## Configurações
+
+![Parâmetros de custo e simulação de preço](docs/telas/configuracoes.jpg)
 
 É possível ajustar a tarifa de energia, o consumo e o desgaste da impressora, o valor da hora de acabamento, as margens de falha e lucro, a validade dos orçamentos, as horas diárias de impressão e os lembretes automáticos. Alterações nos parâmetros de custo preservam os valores já salvos nos pedidos.
