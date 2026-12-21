@@ -9,6 +9,8 @@ A SixLabs3D usa este sistema para acompanhar cada encomenda desde o primeiro con
 
 [Abrir o sistema](https://sixlabs3d-sistema.vercel.app) · Acesso interno · Tema claro e escuro
 
+![Tela de entrada da SixLabs3D](docs/telas/entrada.jpg)
+
 ## Início
 
 O painel reúne os pedidos atrasados, as entregas dos próximos sete dias e os rolos de filamento que estão acabando. Também mostra a fila de impressão, o estado da impressora, os orçamentos em aberto, os pedidos em andamento, o faturamento do mês e o saldo a receber.
@@ -17,9 +19,18 @@ O painel reúne os pedidos atrasados, as entregas dos próximos sete dias e os r
 
 Cada peça é criada no próprio pedido, com quantidade, cores, variações, foto e link do modelo 3D. Ao digitar o nome do cliente, o sistema sugere cadastros existentes. Se o cliente for novo, o cadastro é criado ao salvar.
 
+![Formulário de novo pedido](docs/telas/pedido.jpg)
+
 O **assistente de IA** preenche o formulário a partir de uma descrição em linguagem natural. Por exemplo:
 
 > 3 chaveiros para a Ana, 16 g e 1h20 de impressão cada, entrega na sexta.
+
+ <details>
+<summary>Ver o assistente de pedidos</summary>
+
+![Assistente de pedidos aberto](docs/telas/assistente.jpg)
+
+</details>
 
 | Recurso | Como funciona |
 | --- | --- |
@@ -54,6 +65,13 @@ Os **lembretes automáticos** ajudam a retomar orçamentos, avisar que uma peça
 - **Filamentos** — Consulte material, cor, preço por quilo e gramas restantes de cada rolo. Os ajustes ficam registrados no histórico de movimentações.
 
 O estoque é descontado uma única vez quando o pedido chega a **Pronto**, inclusive se ele passar direto para **Entregue**. Editar os itens após a baixa não gera um novo desconto.
+
+<details>
+<summary>Ver o cadastro de filamento</summary>
+
+![Cadastro de um novo rolo](docs/telas/filamento.jpg)
+
+</details>
 
 ## Pagamentos e resultados
 
