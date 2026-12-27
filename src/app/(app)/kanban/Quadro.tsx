@@ -34,7 +34,7 @@ export type CardPedido = {
 };
 
 /** sigla do canal no canto do card */
-const SIGLA: Record<string, string> = { whatsapp: "WA", instagram: "IG", shopee: "SH" };
+const SIGLA: Record<string, string> = { whatsapp: "WA", instagram: "IG" };
 /** ponto colorido do título de cada coluna */
 const PONTO: Record<string, string> = {
   orcamento: "bg-cinza/40",

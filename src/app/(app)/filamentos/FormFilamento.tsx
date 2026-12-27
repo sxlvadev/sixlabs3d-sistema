@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { salvarFilamento } from "./actions";
+import { Pagou } from "./Pagou";
 import { MATERIAIS, type Filamento } from "./tipos";
 
 const campo =
@@ -10,6 +11,8 @@ const campo =
 
 export function FormFilamento({ filamento }: { filamento?: Filamento }) {
   const [estado, acao, salvando] = useActionState(salvarFilamento, {});
+  const [preco, setPreco] = useState(String(filamento?.preco_kg ?? ""));
+  const [gramas, setGramas] = useState("1000");
 
   return (
     <form action={acao} className="space-y-4 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
@@ -50,7 +53,7 @@ export function FormFilamento({ filamento }: { filamento?: Filamento }) {
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-sm font-medium">
           Preço por kg (R$) *
-          <input name="preco_kg" type="number" step="0.01" min="0" inputMode="decimal" required defaultValue={filamento?.preco_kg} className={campo} />
+          <input name="preco_kg" type="number" step="0.01" min="0" inputMode="decimal" required value={preco} onChange={(e) => setPreco(e.target.value)} className={campo} />
         </label>
         {filamento ? (
           <div className="text-sm">
@@ -61,10 +64,12 @@ export function FormFilamento({ filamento }: { filamento?: Filamento }) {
         ) : (
           <label className="block text-sm font-medium">
             Gramas no rolo
-            <input name="gramas_restantes" type="number" step="1" min="0" inputMode="numeric" defaultValue={1000} className={campo} />
+            <input name="gramas_restantes" type="number" step="1" min="0" inputMode="numeric" value={gramas} onChange={(e) => setGramas(e.target.value)} className={campo} />
           </label>
         )}
       </div>
+
+      {!filamento && <Pagou sugestao={(Number(preco) * Number(gramas)) / 1000} />}
 
       {estado.erro && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{estado.erro}</p>}
 

@@ -20,3 +20,11 @@ export const paraFilamento = (r: Record<string, unknown>): Filamento => ({
   gramas_restantes: Number(r.gramas_restantes),
   preco_kg: Number(r.preco_kg),
 });
+
+/** De onde saiu o dinheiro do rolo */
+export const PAGOU = [
+  { valor: "caixa", rotulo: "Caixa da empresa" },
+  { valor: "bolso", rotulo: "Meu bolso" },
+  { valor: "nao", rotulo: "Não é compra" },
+] as const;
+export type Pagou = (typeof PAGOU)[number]["valor"];

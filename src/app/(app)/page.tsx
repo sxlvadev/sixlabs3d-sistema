@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertTriangle, Banknote, Check, Clock, Columns3, FileText, Wallet, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Banknote, Check, Clock, Columns3, FileText, HandCoins, Wallet, type LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { lerConfiguracoes } from "@/lib/dados";
 import { reais } from "@/lib/format";
@@ -46,7 +46,7 @@ async function Painel() {
   const hoje = hojeISO();
   const fimSemana = somarDias(hoje, 7);
 
-  const [{ data: pedidos }, { data: filamentos }, config, pagos, lembretes] = await Promise.all([
+  const [{ data: pedidos }, { data: filamentos }, config, pagos, lembretes, { data: saldoCaixa }] = await Promise.all([
     supabase
       .from("pedidos")
       .select("id, numero, status, data_entrega, entregue_em, created_at, contato_em, perdido_em, desconto, clientes(nome), pedido_itens(quantidade, preco_unitario, custo_unitario)"),
@@ -54,6 +54,7 @@ async function Painel() {
     lerConfiguracoes(),
     lerPagos(supabase),
     lerLembretes(),
+    supabase.rpc("saldo_caixa"),
   ]);
   const agora = paraHoje(lembretes?.lista ?? []);
   const fila = (await lerFila(supabase, Number(config.horas_impressao_dia) || 12, hoje)) ?? [];
@@ -109,18 +110,25 @@ async function Painel() {
 
       <div className="space-y-4">
         {/* faturamento só em total; lucro, custo e margem ficam no Relatório */}
-        <section className="grid grid-cols-2 gap-2 xl:grid-cols-5">
+        <section className="grid grid-cols-2 gap-2 lg:grid-cols-3">
           <Numero
             icone={Banknote}
             titulo="Faturamento"
             valor={reais(doMes.reduce((s, p) => s + p.totais.total, 0))}
             detalhe={`${plural(doMes.length, "pedido")} ${doMes.length === 1 ? "entregue" : "entregues"} no mês`}
             href="/relatorio"
-            className="max-xl:col-span-2"
+          />
+          <Numero
+            icone={Wallet}
+            titulo="Caixa"
+            valor={saldoCaixa == null ? "—" : reais(Number(saldoCaixa))}
+            detalhe={saldoCaixa == null ? "informe o saldo inicial" : Number(saldoCaixa) < 0 ? "saldo negativo" : "saldo da empresa"}
+            destaque={saldoCaixa == null || Number(saldoCaixa) < 0}
+            href="/caixa"
           />
           <Numero icone={Columns3} titulo="Em andamento" valor={reais(emAndamento)} detalhe={`${plural(abertos.length, "pedido")} em produção`} href="/kanban" />
           <Numero
-            icone={Wallet}
+            icone={HandCoins}
             titulo="A receber"
             valor={pagos ? reais(faltas.reduce((s, v) => s + v, 0)) : "—"}
             detalhe={faltas.length ? `${plural(faltas.length, "pedido")} para cobrar` : "nada para cobrar"}
@@ -174,9 +182,9 @@ async function Painel() {
 const porData = (a: { data_entrega: string | null }, b: { data_entrega: string | null }) =>
   (a.data_entrega ?? "").localeCompare(b.data_entrega ?? "");
 
-function Numero({ icone, titulo, valor, detalhe, destaque, href, className = "" }: { icone: LucideIcon; titulo: string; valor: string; detalhe: string; destaque?: boolean; href: string; className?: string }) {
+function Numero({ icone, titulo, valor, detalhe, destaque, href }: { icone: LucideIcon; titulo: string; valor: string; detalhe: string; destaque?: boolean; href: string }) {
   return (
-    <Link href={href} className={`flex flex-col gap-1 rounded-lg bg-superficie p-4 hover:brightness-[1.03] ${className}`}>
+    <Link href={href} className="flex flex-col gap-1 rounded-lg bg-superficie p-4 hover:brightness-[1.03]">
       <p className="flex items-start gap-1.5 text-[11px] font-bold tracking-wider text-cinza/75 uppercase">
         <Icone i={icone} className="mt-px size-3.5 shrink-0" />
         <span>{titulo}</span>

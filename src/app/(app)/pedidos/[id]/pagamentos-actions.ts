@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { FORMAS } from "../pagamentos";
 
 function atualizarTelas(pedido: string) {
-  for (const rota of ["/", "/pedidos", `/pedidos/${pedido}`, "/kanban"]) revalidatePath(rota);
+  for (const rota of ["/", "/pedidos", `/pedidos/${pedido}`, "/kanban", "/caixa"]) revalidatePath(rota);
   revalidatePath("/clientes", "layout");
 }
 

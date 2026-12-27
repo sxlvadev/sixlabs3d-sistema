@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { reais } from "@/lib/format";
+import { reais, valorDigitado } from "@/lib/format";
 import { FORMAS, faltaReceber, type Forma, type Pagamento } from "../pagamentos";
 import { formatarData } from "../tipos";
 import { excluirPagamento, registrarPagamento } from "./pagamentos-actions";
@@ -39,8 +39,7 @@ export function Pagamentos({ pedido, total, pagamentos, hoje }: { pedido: string
       if (!r.erro) aoTerminar();
     });
 
-  // "1.234,50" e "1234.50" são aceitos
-  const numero = Number(valor.includes(",") ? valor.replace(/\./g, "").replace(",", ".") : valor);
+  const numero = valorDigitado(valor);
 
   return (
     <section className="space-y-3 rounded-xl bg-superficie p-4 md:p-5">

@@ -1,12 +1,21 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
-import { ajustarEstoque } from "./actions";
+import { useActionState, useState } from "react";
+import { ajustarEstoque, type EstadoAjuste } from "./actions";
+import { Pagou } from "./Pagou";
 
-export function AjusteEstoque({ id }: { id: string }) {
-  const [estado, acao, salvando] = useActionState(ajustarEstoque, {});
+export function AjusteEstoque({ id, precoKg }: { id: string; precoKg: number }) {
+  const [gramas, setGramas] = useState("");
+  const [vez, setVez] = useState(0);
+  const [estado, acao, salvando] = useActionState(async (anterior: EstadoAjuste, form: FormData) => {
+    const r = await ajustarEstoque(anterior, form);
+    if (r.ok) {
+      setGramas("");
+      setVez((v) => v + 1); // limpa "quem pagou" para a próxima
+    }
+    return r;
+  }, {});
   const [tipo, setTipo] = useState<"entrada" | "saida">("entrada");
-  const gramasRef = useRef<HTMLInputElement>(null);
 
   return (
     <form action={acao} className="space-y-3 rounded-lg bg-superficie p-4 md:p-6 border border-linha">
@@ -35,7 +44,8 @@ export function AjusteEstoque({ id }: { id: string }) {
 
       <div className="flex gap-2">
         <input
-          ref={gramasRef}
+          value={gramas}
+          onChange={(e) => setGramas(e.target.value)}
           name="gramas"
           type="number"
           min="1"
@@ -48,13 +58,15 @@ export function AjusteEstoque({ id }: { id: string }) {
         {tipo === "entrada" && (
           <button
             type="button"
-            onClick={() => gramasRef.current && (gramasRef.current.value = "1000")}
+            onClick={() => setGramas("1000")}
             className="whitespace-nowrap rounded-lg bg-roxo-claro px-3 text-sm font-medium text-roxo"
           >
             1 rolo
           </button>
         )}
       </div>
+
+      {tipo === "entrada" && <Pagou key={vez} sugestao={(precoKg * Number(gramas)) / 1000} />}
 
       <input
         name="motivo"

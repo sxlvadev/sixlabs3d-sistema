@@ -29,5 +29,8 @@ export const iniciais = (nome: string) => {
   return (partes.length ? partes : [nome]).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 };
 
+/** Valor em R$ digitado: aceita "1.234,50" e "1234.50" */
+export const valorDigitado = (v: string) => Number(v.includes(",") ? v.replace(/\./g, "").replace(",", ".") : v);
+
 export const reais = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

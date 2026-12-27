@@ -1,4 +1,4 @@
-import { Camera, Circle, MessageCircle, ShoppingBag } from "lucide-react";
+import { Camera, Circle, MessageCircle } from "lucide-react";
 
 export const STATUS = [
   // tons de roxo e cinza: quanto mais perto de entregar, mais forte
@@ -14,7 +14,6 @@ export type Status = (typeof STATUS)[number]["valor"];
 export const CANAIS = [
   { valor: "whatsapp", rotulo: "WhatsApp", icone: MessageCircle },
   { valor: "instagram", rotulo: "Instagram", icone: Camera },
-  { valor: "shopee", rotulo: "Shopee", icone: ShoppingBag },
   { valor: "outro", rotulo: "Outro", icone: Circle },
 ] as const;
 export type Canal = (typeof CANAIS)[number]["valor"];
@@ -29,7 +28,7 @@ export const MOTIVOS = [
 export type Motivo = (typeof MOTIVOS)[number]["valor"];
 
 export const infoStatus = (s: string) => STATUS.find((x) => x.valor === s) ?? STATUS[0];
-export const infoCanal = (c: string) => CANAIS.find((x) => x.valor === c) ?? CANAIS[3];
+export const infoCanal = (c: string) => CANAIS.find((x) => x.valor === c) ?? CANAIS[2];
 
 /** Cor extra de uma peça (gramas por peça) */
 export type CorExtra = { filamento_id: string | null; peso_g: number };

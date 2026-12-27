@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { reais } from "@/lib/format";
 import { formatarTempo } from "@/lib/custos";
+import { MESES, MESES_LONGOS, mesValido, rotuloMes, somarMeses } from "@/lib/meses";
 import { Cabecalho, TituloBloco } from "@/components/Cabecalho";
+import { SeletorMes } from "@/components/SeletorMes";
 import { CANAIS, diaDe, diasEntre, gramasItem, hojeISO, minutosImpressao, porBandeja, totaisPedido } from "../pedidos/tipos";
 
 type Linha = {
@@ -16,20 +17,7 @@ type Linha = {
   pedido_itens: { quantidade: number; preco_unitario: number; custo_unitario: number; peso_g: number; tempo_min: number; pecas_por_bandeja?: number | null; filamento_id: string | null; cores?: { filamento_id: string | null; peso_g: number }[] | null; purga_g?: number | null; variacoes?: { filamento_id: string | null; quantidade: number; extras?: (string | null)[] }[] | null }[];
 };
 
-const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const MESES_LONGOS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-
-/** "2026-12" + n meses */
-function somarMeses(mes: string, n: number) {
-  const [a, m] = mes.split("-").map(Number);
-  const d = new Date(Date.UTC(a, m - 1 + n, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-}
 const mesDe = (ts: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza" }).format(new Date(ts)).slice(0, 7);
-const rotuloMes = (mes: string, longo = false) => {
-  const i = Number(mes.slice(5, 7)) - 1;
-  return longo ? `${MESES_LONGOS[i]} de ${mes.slice(0, 4)}` : `${MESES[i]}/${mes.slice(2, 4)}`;
-};
 
 async function Relatorio({ mes }: { mes: string }) {
   const supabase = await createClient();
@@ -219,35 +207,20 @@ function Item({ rotulo, valor }: { rotulo: string; valor: string }) {
 }
 
 async function Conteudo({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
-  const pedido = (await searchParams).mes ?? "";
+  const pedido = (await searchParams).mes;
   await io(); // "hoje" muda a cada requisição
   const hojeDia = hojeISO();
   const hoje = hojeDia.slice(0, 7);
-  const mes = /^\d{4}-\d{2}$/.test(pedido) && pedido <= hoje ? pedido : hoje;
+  const mes = mesValido(pedido, hoje);
   const nome = MESES_LONGOS[Number(mes.slice(5, 7)) - 1];
   const diasNoMes = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).getUTCDate();
-  const botao = "grid size-10 place-items-center rounded-md text-cinza/75 hover:bg-zinc-50";
   return (
     <>
       <Cabecalho
         titulo="Relatório"
         resumo={mes === hoje ? `Pedidos entregues no mês · ${nome} ainda em andamento (${Number(hojeDia.slice(8))} de ${diasNoMes} dias)` : `Pedidos entregues em ${nome}`}
       >
-        <div className="flex items-center gap-1 rounded-lg bg-superficie p-[3px]">
-          <Link href={`/relatorio?mes=${somarMeses(mes, -1)}`} aria-label="Mês anterior" className={botao}>
-            <ChevronLeft className="size-4" strokeWidth={2.5} />
-          </Link>
-          <span className="px-2 text-sm font-bold first-letter:uppercase">{rotuloMes(mes, true)}</span>
-          {mes < hoje ? (
-            <Link href={`/relatorio?mes=${somarMeses(mes, 1)}`} aria-label="Próximo mês" className={botao}>
-              <ChevronRight className="size-4" strokeWidth={2.5} />
-            </Link>
-          ) : (
-            <span className={`${botao} opacity-40`} aria-hidden>
-              <ChevronRight className="size-4" strokeWidth={2.5} />
-            </span>
-          )}
-        </div>
+        <SeletorMes rota="/relatorio" mes={mes} atual={hoje} />
       </Cabecalho>
       <Relatorio mes={mes} />
     </>

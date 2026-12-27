@@ -24,7 +24,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-4">
       <FormFilamento filamento={f} />
-      <AjusteEstoque id={f.id} />
+      <AjusteEstoque id={f.id} precoKg={f.preco_kg} />
 
       <section className="rounded-lg bg-superficie p-4 md:p-6 border border-linha">
         <h2 className="mb-2 font-semibold">Histórico</h2>

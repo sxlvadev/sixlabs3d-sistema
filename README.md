@@ -16,6 +16,7 @@ Sistema interno da **SixLabs3D** (impressão 3D, São Luís-MA): pedidos, custos
 | **Kanban** | Orçamento → Aprovado → Produzindo → Acabamento → Pronto → Entregue, arrastando os cartões. Destaca atrasados. Ao chegar em "Pronto", o filamento é baixado do estoque (uma vez só). |
 | **Fila de impressão** | Pedidos aprovados e em produção em ordem, com previsão de término pelas horas de impressão por dia. |
 | **Filamento** | Rolos com material, cor, preço/kg e gramas restantes; ajustes de estoque ficam registrados. |
+| **Caixa** | Saldo da empresa: pagamentos dos pedidos entram, compras de filamento e gastos saem. O que foi pago do bolso do dono fica só anotado. |
 | **Relatório** | Resumo do mês (pedidos entregues): faturamento, lucro, filamento e horas gastos, por canal de origem. |
 | **Clientes** | Funil de orçamentos (contato, enviado, negociando, fechado), aviso de orçamento parado, mensagem pronta no WhatsApp e perdidos com motivo; ficha com total comprado, a receber, histórico e notas; lembretes automáticos e seus, com mensagem pronta; cadastro com WhatsApp, PF/PJ e CNPJ. |
 | **Configurações** | Tarifa de energia, consumo da impressora, desgaste, hora de acabamento, margens, validade do orçamento, horas de impressão por dia. |

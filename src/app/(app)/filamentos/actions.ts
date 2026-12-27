@@ -3,10 +3,36 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { valorDigitado } from "@/lib/format";
+import { PAGOU } from "./tipos";
 
 export type EstadoFilamento = { erro?: string };
 
 const num = (v: FormDataEntryValue | null) => Number(String(v ?? "").replace(",", "."));
+
+/** Entrada no estoque; se foi compra, lança junto no Caixa (na mesma transação) */
+async function darEntrada(supabase: Awaited<ReturnType<typeof createClient>>, filamento: string, gramas: number, motivo: string, form: FormData) {
+  if (form.get("pagou") === "nao")
+    return (await supabase.rpc("ajustar_filamento", { p_filamento: filamento, p_gramas: gramas, p_motivo: motivo })).error;
+  return (
+    await supabase.rpc("comprar_filamento", {
+      p_filamento: filamento,
+      p_gramas: gramas,
+      p_motivo: motivo,
+      p_valor: valorDigitado(String(form.get("valor_pago") ?? "")),
+      p_do_bolso: form.get("pagou") === "bolso",
+    })
+  ).error;
+}
+
+function erroCompra(form: FormData, gramas: number) {
+  const pagou = form.get("pagou");
+  if (!PAGOU.some((o) => o.valor === pagou)) return "Escolha quem pagou.";
+  if (pagou === "nao") return null;
+  if (!(gramas > 0)) return "Informe as gramas compradas.";
+  const valor = valorDigitado(String(form.get("valor_pago") ?? ""));
+  return valor >= 0.01 && valor < 1e8 ? null : "Informe o valor pago.";
+}
 
 export async function salvarFilamento(
   _anterior: EstadoFilamento,
@@ -24,6 +50,9 @@ export async function salvarFilamento(
   if (!Number.isFinite(preco_kg) || preco_kg < 0) return { erro: "Preço por kg inválido." };
   if (!Number.isFinite(gramas) || gramas < 0) return { erro: "Gramas inválidas." };
 
+  const erro = id ? null : erroCompra(form, gramas);
+  if (erro) return { erro };
+
   const supabase = await createClient();
   const dados = { material, cor, marca: marca || null, cor_hex: cor_hex || null, preco_kg };
 
@@ -39,15 +68,16 @@ export async function salvarFilamento(
       .single();
     if (error || !data) return { erro: "Não foi possível salvar." };
     if (gramas > 0) {
-      await supabase.rpc("ajustar_filamento", {
-        p_filamento: data.id,
-        p_gramas: gramas,
-        p_motivo: "Cadastro inicial",
-      });
+      const erroEntrada = await darEntrada(supabase, data.id, gramas, "Cadastro inicial", form);
+      if (erroEntrada) {
+        await supabase.from("filamentos").delete().eq("id", data.id); // não deixa rolo pela metade
+        return { erro: "Não foi possível salvar." };
+      }
     }
   }
 
   revalidatePath("/filamentos");
+  revalidatePath("/caixa");
   redirect("/filamentos");
 }
 
@@ -64,17 +94,18 @@ export async function ajustarEstoque(
 
   if (!Number.isFinite(gramas) || gramas <= 0) return { erro: "Informe as gramas." };
 
-  const sinal = tipo === "saida" ? -1 : 1;
+  const entrada = tipo !== "saida";
+  const erro = entrada ? erroCompra(form, gramas) : null;
+  if (erro) return { erro };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("ajustar_filamento", {
-    p_filamento: id,
-    p_gramas: sinal * gramas,
-    p_motivo: motivo || (sinal > 0 ? "Entrada manual" : "Saída manual"),
-  });
+  const error = entrada
+    ? await darEntrada(supabase, id, gramas, motivo || (form.get("pagou") === "nao" ? "Entrada manual" : "Compra"), form)
+    : (await supabase.rpc("ajustar_filamento", { p_filamento: id, p_gramas: -gramas, p_motivo: motivo || "Saída manual" })).error;
   if (error) return { erro: "Não foi possível ajustar." };
 
   revalidatePath("/filamentos");
   revalidatePath(`/filamentos/${id}`);
+  revalidatePath("/caixa");
   return { ok: true };
 }
 

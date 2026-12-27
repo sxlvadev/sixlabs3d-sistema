@@ -140,7 +140,7 @@ export function FormPedido({
 
         <fieldset>
           <legend className={rotulo}>Canal de origem</legend>
-          <div className="grid grid-cols-4 gap-1 rounded-[10px] bg-zinc-100 p-1">
+          <div className="grid grid-cols-3 gap-1 rounded-[10px] bg-zinc-100 p-1">
             {CANAIS.map((c) => (
               <label key={c.valor} className="cursor-pointer">
                 <input type="radio" name="canal" value={c.valor} defaultChecked={(pedido?.canal ?? "whatsapp") === c.valor} className="peer sr-only" />
