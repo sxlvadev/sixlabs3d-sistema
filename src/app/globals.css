@@ -114,6 +114,34 @@ body {
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }
 
+/* troca de tema: o tema novo abre em círculo a partir do botão clicado (SeletorTema) */
+:root.trocando-tema::view-transition-old(root) { animation: none; }
+:root.trocando-tema::view-transition-new(root) { animation: espalhar 550ms cubic-bezier(0.4, 0, 0.2, 1); mix-blend-mode: normal; }
+/* sem isto, botões e colunas chegam atrasados na cor nova */
+.trocando-tema * { transition: none !important; }
+@keyframes espalhar {
+  from { clip-path: circle(0 at var(--tema-x) var(--tema-y)); }
+  to { clip-path: circle(var(--tema-raio) at var(--tema-x) var(--tema-y)); }
+}
+
+/* troca de tela (ViewTransition no layout interno): dissolve no lugar, sem bloquear cliques */
+::view-transition { pointer-events: none; }
+::view-transition-group(.tela) { animation: none; }
+::view-transition-old(.tela), ::view-transition-new(.tela) { animation-duration: 240ms; animation-timing-function: ease-in-out; }
+/* barras fixas ganham camada própria para o conteúdo não passar por cima delas na troca */
+.fixo-topo { view-transition-name: topo; }
+.fixo-base { view-transition-name: base; }
+.fixo-assistente { view-transition-name: assistente; }
+/* com janela aberta, card sendo arrastado ou durante a troca de tema, a página inteira muda como uma coisa só */
+main:has(dialog[open], .levantado), .trocando-tema :is(main, .fixo-topo, .fixo-base, .fixo-assistente) { view-transition-name: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Kanban: o card "sai da mesa" ao ser pego */
+.levantado { transform: rotate(2deg) scale(1.03); box-shadow: 0 14px 30px rgb(0 0 0 / 0.28); border-radius: 0.5rem; animation: levantar 180ms ease-out; }
+@keyframes levantar { from { transform: none; box-shadow: none; } }
+
 /* make-interfaces-feel-better: títulos equilibrados, texto sem viúvas */
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }

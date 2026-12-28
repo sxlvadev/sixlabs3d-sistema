@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 type Tema = "sistema" | "claro" | "escuro";
 const OPCOES: { valor: Tema; rotulo: string }[] = [
@@ -9,10 +10,29 @@ const OPCOES: { valor: Tema; rotulo: string }[] = [
   { valor: "sistema", rotulo: "Sistema" },
 ];
 
+const ehEscuro = (tema: Tema) => tema === "escuro" || (tema === "sistema" && matchMedia("(prefers-color-scheme: dark)").matches);
+
 /** Aplica o tema no <html>. O mesmo cálculo roda antes da pintura em SCRIPT_TEMA (layout raiz). */
 function aplicar(tema: Tema) {
-  const escuro = tema === "escuro" || (tema === "sistema" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.classList.toggle("dark", escuro);
+  document.documentElement.classList.toggle("dark", ehEscuro(tema));
+}
+
+let atual: ViewTransition | undefined;
+
+/** O tema novo se espalha em círculo a partir do botão (animação "espalhar" no globals.css) */
+function espalhar(botao: HTMLElement, trocar: () => void) {
+  const { left, top, width, height } = botao.getBoundingClientRect();
+  const x = left + width / 2;
+  const y = top + height / 2;
+  const raiz = document.documentElement.style;
+  raiz.setProperty("--tema-x", `${x}px`);
+  raiz.setProperty("--tema-y", `${y}px`);
+  raiz.setProperty("--tema-raio", `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
+  document.documentElement.classList.add("trocando-tema");
+  const t = document.startViewTransition(trocar);
+  atual = t;
+  // num clique duplo a troca anterior termina antes: só a última tira a marca
+  t.finished.finally(() => atual === t && document.documentElement.classList.remove("trocando-tema"));
 }
 
 export const SCRIPT_TEMA = `try{var t=localStorage.getItem("tema")||"sistema";if(t==="escuro"||(t==="sistema"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
@@ -35,10 +55,16 @@ export function SeletorTema({ className = "" }: { className?: string }) {
     return () => mq.removeEventListener("change", mudou);
   }, [tema]);
 
-  function escolher(t: Tema) {
-    setTema(t);
+  function escolher(t: Tema, botao: HTMLElement) {
     localStorage.setItem("tema", t);
-    aplicar(t);
+    const trocar = () => {
+      flushSync(() => setTema(t));
+      aplicar(t);
+    };
+    const muda = ehEscuro(t) !== document.documentElement.classList.contains("dark");
+    // navegador antigo ou "reduzir movimento": troca direto
+    if (muda && "startViewTransition" in document && !matchMedia("(prefers-reduced-motion: reduce)").matches) espalhar(botao, trocar);
+    else trocar();
   }
 
   return (
@@ -49,7 +75,7 @@ export function SeletorTema({ className = "" }: { className?: string }) {
           type="button"
           role="radio"
           aria-checked={tema === valor}
-          onClick={() => escolher(valor)}
+          onClick={(e) => escolher(valor, e.currentTarget)}
           title={rotulo}
           className={`flex min-h-8 items-center justify-center rounded-md text-xs font-semibold ${
             tema === valor ? "bg-roxo-claro text-roxo" : "text-cinza/60 hover:text-cinza"

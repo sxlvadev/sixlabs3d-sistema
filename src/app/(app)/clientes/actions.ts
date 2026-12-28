@@ -44,11 +44,18 @@ export async function salvarCliente(
   redirect(id ? `/clientes/${id}` : "/clientes/lista");
 }
 
-export async function excluirCliente(form: FormData) {
-  const id = String(form.get("id") ?? "");
+export async function apagarCliente(id: string): Promise<{ erro?: string }> {
   const supabase = await createClient();
-  await supabase.from("clientes").delete().eq("id", id);
+  const { error } = await supabase.from("clientes").delete().eq("id", id);
+  // 23503: o banco não deixa apagar cliente que tem pedido
+  if (error) return { erro: error.code === "23503" ? "Este cliente tem pedidos. Apague os pedidos dele antes." : "Não foi possível apagar o cliente." };
   revalidatePath("/clientes", "layout");
+  return {};
+}
+
+export async function excluirCliente(form: FormData): Promise<{ erro?: string }> {
+  const r = await apagarCliente(String(form.get("id") ?? ""));
+  if (r.erro) return r;
   redirect("/clientes/lista");
 }
 

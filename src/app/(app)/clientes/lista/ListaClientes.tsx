@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { MessageCircle, Search } from "lucide-react";
 import { formatarTelefone, iniciais, linkWhatsApp, reais } from "@/lib/format";
+import { Apagar } from "@/components/Apagar";
+import { apagarCliente } from "../actions";
 import type { Cliente } from "../FormCliente";
 
 export type ResumoCliente = { pedidos: number; orcamentos: number; total: number; ultimo: string };
@@ -14,7 +16,7 @@ const normalizar = (s: string) =>
 const contagem = (r?: ResumoCliente) =>
   !r ? "—" : r.pedidos ? `${r.pedidos} ${r.pedidos === 1 ? "pedido" : "pedidos"}` : `${r.orcamentos} ${r.orcamentos === 1 ? "orçamento" : "orçamentos"}`;
 
-const colunas = "lg:grid-cols-[minmax(0,1.6fr)_150px_90px_120px_110px_44px]";
+const colunas = "lg:grid-cols-[minmax(0,1.6fr)_150px_90px_120px_110px_44px_40px]";
 
 export function ListaClientes({ clientes, resumo }: { clientes: Cliente[]; resumo: Record<string, ResumoCliente> }) {
   const [busca, setBusca] = useState("");
@@ -51,6 +53,7 @@ export function ListaClientes({ clientes, resumo }: { clientes: Cliente[]; resum
             <span>Pedidos</span>
             <span>Total</span>
             <span>Último</span>
+            <span />
             <span />
           </div>
           <ul>
@@ -92,8 +95,16 @@ export function ListaClientes({ clientes, resumo }: { clientes: Cliente[]; resum
                       <MessageCircle className="size-[18px]" strokeWidth={2} aria-hidden />
                     </a>
                   ) : (
-                    <span className="size-10 shrink-0" aria-hidden />
+                    <span className="size-10 shrink-0 max-lg:hidden" aria-hidden />
                   )}
+                  <div className="max-lg:-ml-2">
+                    <Apagar
+                      nome={c.nome}
+                      detalhe="As notas, os lembretes e os e-mails deste cliente vão junto."
+                      impedido={r && `Este cliente tem ${r.pedidos + r.orcamentos === 1 ? "1 pedido ou orçamento" : `${r.pedidos + r.orcamentos} pedidos e orçamentos`} no sistema. Apague antes, na tela Pedidos.`}
+                      acao={() => apagarCliente(c.id)}
+                    />
+                  </div>
                 </li>
               );
             })}

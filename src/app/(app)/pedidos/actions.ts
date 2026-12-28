@@ -79,18 +79,22 @@ export async function salvarPedido(
   redirect("/pedidos");
 }
 
-export async function excluirPedido(form: FormData) {
-  const id = String(form.get("id") ?? "");
+export async function apagarPedido(id: string): Promise<{ erro?: string }> {
   const supabase = await createClient();
   // devolve ao estoque o filamento que o pedido já tinha baixado e apaga
   const { error } = await supabase.rpc("excluir_pedido", { p_pedido: id });
-  // migração 0010 ainda não rodada: apaga como antes
-  if (error?.code === "PGRST202") await supabase.from("pedidos").delete().eq("id", id);
+  if (error) return { erro: "Não foi possível apagar o pedido." };
   revalidatePath("/pedidos");
   revalidatePath("/clientes", "layout");
   revalidatePath("/kanban");
   revalidatePath("/fila");
   revalidatePath("/filamentos");
   revalidatePath("/");
+  return {};
+}
+
+export async function excluirPedido(form: FormData): Promise<{ erro?: string }> {
+  const r = await apagarPedido(String(form.get("id") ?? ""));
+  if (r.erro) return r;
   redirect("/pedidos");
 }

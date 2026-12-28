@@ -56,7 +56,7 @@ function Inferior({ path, badge }: Props) {
   const principais = itensMenu.filter((i) => i.celular);
   const maisAtivo = itensMenu.some((i) => !i.celular && ativo(path, i.href));
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 bg-superficie pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav className="fixo-base fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 bg-superficie pb-[env(safe-area-inset-bottom)] md:hidden">
       {principais.map((i) => (
         <Link
           key={i.href}

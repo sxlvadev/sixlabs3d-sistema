@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Bell } from "lucide-react";
 import { linkWhatsApp, reais } from "@/lib/format";
 import { Icone } from "@/components/Icone";
+import { Apagar } from "@/components/Apagar";
+import { apagarCliente } from "./actions";
 import { AcoesOrcamento } from "../pedidos/AcoesOrcamento";
 import { infoCanal } from "../pedidos/tipos";
 import type { CardFunil, ColunaFunil } from "./funil";
@@ -43,7 +45,7 @@ export function QuadroFunil({ colunas }: { colunas: ColunaFunil[] }) {
               {c.etapa !== "contato" && <p className="mt-0.5 ml-[18px] text-xs text-cinza/60">{reais(c.soma)}</p>}
             </header>
             {c.cards.map((card) => (
-              <Card key={card.id} card={card} orcamento={c.etapa === "orcamento" || c.etapa === "negociando"} />
+              <Card key={card.id} card={card} contato={c.etapa === "contato"} orcamento={c.etapa === "orcamento" || c.etapa === "negociando"} />
             ))}
             {!c.qtd && <p className="px-1 py-4 text-center text-xs text-cinza/50">Ninguém aqui agora</p>}
             {c.rodape && (
@@ -58,13 +60,18 @@ export function QuadroFunil({ colunas }: { colunas: ColunaFunil[] }) {
   );
 }
 
-function Card({ card, orcamento }: { card: CardFunil; orcamento: boolean }) {
+function Card({ card, contato, orcamento }: { card: CardFunil; contato: boolean; orcamento: boolean }) {
   const canal = card.canal && infoCanal(card.canal);
   const dados = { cliente: card.nome === "Sem cliente" ? null : card.nome, itens: card.descricao, valor: card.valor };
   const texto = mensagem("retomar", dados);
   return (
-    <article className="space-y-2 rounded-[10px] bg-zinc-50 p-3">
-      <Link href={card.href} className="block space-y-2 hover:brightness-[1.08]">
+    <article className="relative space-y-2 rounded-[10px] bg-zinc-50 p-3">
+      {contato && (
+        <div className="absolute top-1 right-1 z-1">
+          <Apagar nome={card.nome} detalhe="As notas, os lembretes e os e-mails deste cliente vão junto." acao={() => apagarCliente(card.id)} />
+        </div>
+      )}
+      <Link href={card.href} className={`block space-y-2 hover:brightness-[1.08] ${contato ? "pr-9" : ""}`}>
         <span className="flex items-center justify-between gap-2">
           <b className="truncate text-sm">{card.nome}</b>
           {card.numero && <span className="text-xs font-bold text-cinza/60">#{card.numero}</span>}

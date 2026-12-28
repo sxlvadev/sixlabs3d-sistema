@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { SeletorTema } from "@/components/SeletorTema";
 import { entrar } from "./actions";
 
 const CAMPO =
@@ -25,6 +26,7 @@ export default function LoginPage() {
         aria-hidden
         className="absolute inset-0 bg-[url(/marca/textura.svg)] bg-size-[96px_96px] bg-center opacity-[0.19] [mask-image:radial-gradient(ellipse_330px_320px_at_center,transparent_55%,#000_135%)] dark:bg-[url(/marca/textura-escuro.svg)] dark:opacity-[0.14]"
       />
+      <SeletorTema className="absolute top-4 right-4 z-10 w-52 bg-superficie" />
       <form action={acao} className="relative flex w-full max-w-sm flex-col gap-3">
         <Logo vertical width={223} height={133} className="mb-[18px] self-center" priority />
         <input

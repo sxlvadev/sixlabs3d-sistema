@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { reais } from "@/lib/format";
+import { Apagar } from "@/components/Apagar";
+import { apagarPedido } from "./actions";
 import { BotaoNovo, Cabecalho } from "@/components/Cabecalho";
 import { chaveNome, diasEntre, estaAtrasado, haDias, formatarData, infoCanal, infoStatus, MOTIVOS } from "./tipos";
 
@@ -112,7 +114,7 @@ export function ListaPedidos({ pedidos, hoje, filtroInicial }: { pedidos: LinhaP
         ) : (
           <section className="overflow-hidden rounded-xl bg-superficie">
             {/* cabeçalho da tabela só no computador; no celular cada pedido vira um cartão */}
-            <div className="grid grid-cols-[56px_minmax(0,1.6fr)_120px_110px_1fr_110px] gap-3 px-4 pt-3.5 pb-1.5 text-[11px] font-bold tracking-wider text-cinza/60 uppercase max-lg:hidden">
+            <div className="grid grid-cols-[56px_minmax(0,1.6fr)_120px_110px_1fr_110px] gap-3 pt-3.5 pr-14 pb-1.5 pl-4 text-[11px] font-bold tracking-wider text-cinza/60 uppercase max-lg:hidden">
               <span>Nº</span>
               <span>Cliente e itens</span>
               <span>Entrega</span>
@@ -161,39 +163,46 @@ function Linha({ p, hoje }: { p: LinhaPedido; hoje: string }) {
     p.perdido_em ? `motivo: ${MOTIVOS.find((m) => m.valor === p.motivo_perda)?.rotulo.toLowerCase() ?? "outro"}` : p.status === "orcamento" ? "aguardando resposta" : p.falta == null ? "" : !p.falta ? "pago" : p.pago > 0 ? `${reais(p.pago)} de ${reais(p.total)}` : `falta ${reais(p.falta)}`;
 
   return (
-    <Link
-      href={`/pedidos/${p.id}`}
-      className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 px-4 py-3 hover:bg-zinc-50 lg:grid-cols-[56px_minmax(0,1.6fr)_120px_110px_1fr_110px] lg:items-center ${atrasado ? "bg-roxo-claro/60" : ""}`}
-    >
-      <span className="text-[13px] font-bold text-cinza/60 max-lg:hidden">#{p.numero}</span>
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-bold">
-          <span className="text-cinza/60 lg:hidden">#{p.numero} </span>
-          {p.cliente}
-        </span>
-        <span className="block truncate text-xs text-cinza/60">
-          {infoCanal(p.canal).rotulo} · {p.itens || "sem itens"}
-        </span>
-      </span>
-      <span className={`text-[13px] max-lg:col-start-1 max-lg:row-start-2 ${atrasado ? "font-bold text-red-700" : "font-medium"}`}>
-        {formatarData(p.data_entrega)}
-        <span className="block text-[11px] font-medium max-lg:ml-1.5 max-lg:inline">{quando}</span>
-      </span>
-      <span className="max-lg:col-start-2 max-lg:row-start-1 max-lg:text-right">
-        <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.cor}`}>{p.perdido_em ? "Perdido" : st.rotulo}</span>
-      </span>
-      <span className="flex flex-col gap-1 max-lg:col-span-2">
-        {p.status !== "orcamento" && p.falta != null && (
-          <span className="h-1.5 overflow-hidden rounded-sm bg-zinc-100">
-            <span className="block h-full bg-roxo" style={{ width: `${pct}%` }} />
+    <div className={`flex items-center pr-2 hover:bg-zinc-50 ${atrasado ? "bg-roxo-claro/60" : ""}`}>
+      <Link
+        href={`/pedidos/${p.id}`}
+        className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 py-3 pr-2 pl-4 lg:grid-cols-[56px_minmax(0,1.6fr)_120px_110px_1fr_110px] lg:items-center"
+      >
+        <span className="text-[13px] font-bold text-cinza/60 max-lg:hidden">#{p.numero}</span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-bold">
+            <span className="text-cinza/60 lg:hidden">#{p.numero} </span>
+            {p.cliente}
           </span>
-        )}
-        <span className={`text-[11px] font-semibold ${p.falta ? "text-roxo" : "text-cinza/60"}`}>{recebido}</span>
-      </span>
-      <span className="text-right max-lg:col-start-2 max-lg:row-start-2">
-        <b className="text-sm whitespace-nowrap">{reais(p.total)}</b>
-        <span className="block text-[11px] whitespace-nowrap text-roxo">lucro {reais(p.lucro)}</span>
-      </span>
-    </Link>
+          <span className="block truncate text-xs text-cinza/60">
+            {infoCanal(p.canal).rotulo} · {p.itens || "sem itens"}
+          </span>
+        </span>
+        <span className={`text-[13px] max-lg:col-start-1 max-lg:row-start-2 ${atrasado ? "font-bold text-red-700" : "font-medium"}`}>
+          {formatarData(p.data_entrega)}
+          <span className="block text-[11px] font-medium max-lg:ml-1.5 max-lg:inline">{quando}</span>
+        </span>
+        <span className="max-lg:col-start-2 max-lg:row-start-1 max-lg:text-right">
+          <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.cor}`}>{p.perdido_em ? "Perdido" : st.rotulo}</span>
+        </span>
+        <span className="flex flex-col gap-1 max-lg:col-span-2">
+          {p.status !== "orcamento" && p.falta != null && (
+            <span className="h-1.5 overflow-hidden rounded-sm bg-zinc-100">
+              <span className="block h-full bg-roxo" style={{ width: `${pct}%` }} />
+            </span>
+          )}
+          <span className={`text-[11px] font-semibold ${p.falta ? "text-roxo" : "text-cinza/60"}`}>{recebido}</span>
+        </span>
+        <span className="text-right max-lg:col-start-2 max-lg:row-start-2">
+          <b className="text-sm whitespace-nowrap">{reais(p.total)}</b>
+          <span className="block text-[11px] whitespace-nowrap text-roxo">lucro {reais(p.lucro)}</span>
+        </span>
+      </Link>
+      <Apagar
+        nome={`o pedido #${p.numero}`}
+        detalhe={`${p.cliente} · ${reais(p.total)}.${p.pago > 0 ? ` Os ${reais(p.pago)} já recebidos somem do Caixa junto com ele.` : ""} Se o filamento já foi descontado, ele volta para o estoque.`}
+        acao={() => apagarPedido(p.id)}
+      />
+    </div>
   );
 }

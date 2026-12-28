@@ -70,7 +70,7 @@ export function ChatAssistente() {
     });
   }
 
-  const posicao = "fixed right-3 bottom-20 z-30 md:right-4 md:bottom-4";
+  const posicao = "fixo-assistente fixed right-3 bottom-20 z-30 md:right-4 md:bottom-4";
 
   if (!aberto)
     return (
