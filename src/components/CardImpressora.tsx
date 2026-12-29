@@ -1,19 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { statusImpressora } from "@/app/(app)/impressora/actions";
-import type { StatusImpressora } from "@/lib/impressora";
 import { TituloBloco } from "./Cabecalho";
-
-const ESTADOS: Record<string, { rotulo: string; cor: string }> = {
-  RUNNING: { rotulo: "Imprimindo", cor: "bg-roxo-claro text-roxo" },
-  PREPARE: { rotulo: "Preparando", cor: "bg-roxo-claro text-roxo" },
-  SLICING: { rotulo: "Preparando", cor: "bg-roxo-claro text-roxo" },
-  PAUSE: { rotulo: "Pausada", cor: "bg-zinc-100 text-cinza" },
-  FINISH: { rotulo: "Concluída", cor: "bg-roxo text-white" },
-  FAILED: { rotulo: "Falhou", cor: "bg-red-100 text-red-700" },
-  IDLE: { rotulo: "Parada", cor: "bg-zinc-100 text-cinza/70" },
-};
+import { estaImprimindo, infoEstado, useImpressora } from "./useImpressora";
 
 function tempo(min: number) {
   const h = Math.floor(min / 60);
@@ -21,34 +9,9 @@ function tempo(min: number) {
 }
 
 export default function CardImpressora() {
-  const [s, setS] = useState<StatusImpressora | null>(null);
-
-  useEffect(() => {
-    let vivo = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const ler = async () => {
-      clearTimeout(timer);
-      try {
-        const r = await statusImpressora();
-        if (vivo) setS(r);
-      } catch {
-        if (vivo) setS({ online: false });
-      }
-      // com a aba escondida, para de consultar; volta quando ela reaparece
-      if (vivo && document.visibilityState === "visible") timer = setTimeout(ler, 30000);
-    };
-    const aoVoltar = () => document.visibilityState === "visible" && ler();
-    ler();
-    document.addEventListener("visibilitychange", aoVoltar);
-    return () => {
-      vivo = false;
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", aoVoltar);
-    };
-  }, []);
-
-  const ativo = s?.online && ["RUNNING", "PAUSE", "PREPARE", "SLICING"].includes(s.estado);
-  const st = s?.online ? (ESTADOS[s.estado] ?? { rotulo: s.estado, cor: "bg-zinc-100 text-cinza/70" }) : null;
+  const s = useImpressora();
+  const ativo = s?.online && estaImprimindo(s.estado);
+  const st = s?.online ? infoEstado(s.estado) : null;
 
   return (
     <section className="h-full overflow-hidden rounded-xl bg-superficie">

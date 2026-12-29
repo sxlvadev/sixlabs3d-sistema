@@ -70,7 +70,7 @@ Os **lembretes automáticos** ajudam a retomar orçamentos, avisar que uma peça
 **Orçamento → Aprovado → Produzindo → Acabamento → Pronto → Entregue**
 
 - **Kanban** — Arraste os cartões entre as etapas e identifique os pedidos atrasados.
-- **Fila de impressão** — Consulte a ordem dos pedidos aprovados e em produção. A previsão de término considera as horas de impressão disponíveis por dia.
+- **Fila de impressão** — Consulte a ordem dos pedidos aprovados e em produção. A previsão de término considera as horas de impressão disponíveis por dia e o tempo que falta na impressora, lido ao vivo. Ao terminar cada bandeja, você confirma se deu certo.
 - **Bambu Lab** — Acompanhe o progresso da impressão, o tempo restante, a camada atual e as temperaturas do bico e da mesa.
 - **Filamentos** — Consulte material, cor, preço por quilo e gramas restantes de cada rolo. Os ajustes ficam registrados no histórico de movimentações.
 

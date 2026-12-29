@@ -4,7 +4,7 @@ import { Cabecalho } from "@/components/Cabecalho";
 import { lerConfiguracoes } from "@/lib/dados";
 import { createClient } from "@/lib/supabase/server";
 import { hojeISO } from "../pedidos/tipos";
-import { lerFila } from "./dados";
+import { lerFila, lerImpressoes } from "./dados";
 import { ListaFila } from "./ListaFila";
 
 async function Carregar() {
@@ -12,7 +12,7 @@ async function Carregar() {
   const config = await lerConfiguracoes();
   const horasDia = Number(config.horas_impressao_dia) || 12;
   const hoje = hojeISO();
-  const fila = await lerFila(supabase, horasDia, hoje);
+  const [fila, impressoes] = await Promise.all([lerFila(supabase, horasDia, hoje), lerImpressoes(supabase)]);
   return (
     <>
       <Cabecalho
@@ -26,7 +26,7 @@ async function Carregar() {
           </>
         }
       />
-      {fila ? <ListaFila fila={fila} horasDia={horasDia} hoje={hoje} /> : <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar a fila.</p>}
+      {fila ? <ListaFila pedidos={fila} impressoes={impressoes} horasDia={horasDia} hoje={hoje} /> : <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Erro ao carregar a fila.</p>}
     </>
   );
 }

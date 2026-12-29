@@ -5,6 +5,8 @@ export type StatusImpressora =
   | {
       online: true;
       estado: string; // IDLE, PREPARE, RUNNING, PAUSE, FINISH, FAILED
+      /** código da impressão: cada trabalho enviado tem o seu */
+      tarefa: string;
       arquivo: string;
       progresso: number;
       restanteMin: number;
@@ -52,10 +54,13 @@ export function lerImpressora(): Promise<StatusImpressora> {
       // a resposta completa do pushall tem o gcode_state; mensagens parciais não
       if (!p || typeof p.gcode_state !== "string") return;
       const n = (v: unknown) => Number(v) || 0;
+      const arquivo = String(p.subtask_name || p.gcode_file || "");
       fim({
         online: true,
         estado: p.gcode_state,
-        arquivo: String(p.subtask_name || p.gcode_file || ""),
+        // shortcut: sem a nuvem o código vem "0" e vale o nome do arquivo (repetir o mesmo arquivo não pergunta de novo)
+        tarefa: n(p.task_id) ? String(p.task_id) : arquivo,
+        arquivo,
         progresso: n(p.mc_percent),
         restanteMin: n(p.mc_remaining_time),
         camada: n(p.layer_num),

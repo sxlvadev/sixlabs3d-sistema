@@ -1,9 +1,15 @@
+"use client";
+
 import { ExternalLink, ImageIcon } from "lucide-react";
 import Link from "next/link";
 import { TituloBloco } from "@/components/Cabecalho";
+import { estaImprimindo, useImpressora } from "@/components/useImpressora";
 import { formatarTempo } from "@/lib/custos";
 import { diasEntre, formatarData, infoStatus, linkSeguro, somarDias } from "../pedidos/tipos";
+import { Bandejas } from "./Bandejas";
 import { BotaoAvancar } from "./BotaoAvancar";
+import { ImpressaoAgora } from "./ImpressaoAgora";
+import { pedidoDaImpressao, preverFila, type AoVivo, type Impressao } from "./previsao";
 
 export type CardFila = {
   id: string;
@@ -11,6 +17,10 @@ export type CardFila = {
   cliente: string;
   status: string;
   data_entrega: string | null;
+  /** minutos de cada bandeja e quantas já saíram */
+  tempos: number[];
+  feitas: number;
+  /** impressão que ainda falta */
   minutos: number;
   pronto: string;
   naoDaTempo: boolean;
@@ -26,13 +36,35 @@ export type CardFila = {
 
 const semana = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
 
-export function ListaFila({ fila, horasDia, hoje }: { fila: CardFila[]; horasDia: number; hoje: string }) {
-  if (!fila.length) return <p className="rounded-xl bg-superficie p-8 text-center text-sm text-cinza/60">Nada para imprimir. Pedidos aprovados aparecem aqui.</p>;
+export function ListaFila({ pedidos, impressoes, horasDia, hoje }: { pedidos: CardFila[]; impressoes: Impressao[]; horasDia: number; hoje: string }) {
+  const s = useImpressora();
+  const escolha = s?.online ? impressoes.find((i) => i.tarefa === s.tarefa) : undefined;
+  const { pedidoId, palpite } = s?.online ? pedidoDaImpressao(s.arquivo, escolha, pedidos) : { pedidoId: undefined, palpite: true };
+  const conferida = !!escolha?.resultado;
+  // terminada e ainda não conferida: não falta nada da bandeja, desde que o pedido seja certo
+  const vivo: AoVivo | null =
+    s?.online && pedidoId !== undefined && !conferida
+      ? estaImprimindo(s.estado)
+        ? { pedidoId, restanteMin: s.restanteMin }
+        : s.estado === "FINISH" && !palpite
+          ? { pedidoId, restanteMin: 0 }
+          : null
+      : null;
+  const fila = preverFila(pedidos, horasDia, hoje, vivo);
+  const painel = <ImpressaoAgora s={s} fila={fila} pedidoId={pedidoId} conferida={conferida} />;
+
+  if (!fila.length)
+    return (
+      <div className="space-y-4">
+        {painel}
+        <p className="rounded-xl bg-superficie p-8 text-center text-sm text-cinza/60">Nada para imprimir. Pedidos aprovados aparecem aqui.</p>
+      </div>
+    );
 
   const porDia = horasDia * 60;
   const total = fila.reduce((s, p) => s + p.minutos, 0);
   const atrasados = fila.filter((p) => p.naoDaTempo);
-  const agora = fila.find((p) => p.status === "produzindo");
+  const produzindo = fila.filter((p) => p.status === "produzindo").length;
   const fim = fila[fila.length - 1].pronto;
 
   // dias da linha do tempo: até acabar a fila e mostrar as entregas (no máximo duas semanas)
@@ -43,10 +75,11 @@ export function ListaFila({ fila, horasDia, hoje }: { fila: CardFila[]; horasDia
 
   return (
     <div className="space-y-4">
+      {painel}
       <section className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Resumo titulo="Na fila" valor={formatarTempo(total)} detalhe={`${fila.length} ${fila.length === 1 ? "pedido" : "pedidos"}`} />
         <Resumo titulo="Termina" valor={`${semana(fim).replace(/^./, (l) => l.toUpperCase())}, ${formatarData(fim)}`} detalhe={`com ${horasDia.toLocaleString("pt-BR")}h por dia`} />
-        <Resumo titulo="Imprimindo agora" valor={agora ? `#${agora.numero}` : "—"} detalhe={agora ? agora.cliente : "nada começado"} />
+        <Resumo titulo="Produzindo" valor={String(produzindo)} detalhe={`${fila.length - produzindo} esperando`} />
         <Resumo
           titulo="Fora do prazo"
           valor={String(atrasados.length)}
@@ -146,7 +179,8 @@ export function ListaFila({ fila, horasDia, hoje }: { fila: CardFila[]; horasDia
                   </span>
                   {p.semTempo && <span className="mt-0.5 block text-xs font-semibold text-amber-800">Preencha o tempo de impressão para a previsão ficar certa.</span>}
                 </Link>
-                <div className="ml-auto flex shrink-0 items-start gap-2">
+                <div className="ml-auto flex flex-wrap items-start justify-end gap-2">
+                  {p.tempos.length > 1 && <Bandejas id={p.id} numero={p.numero} feitas={p.feitas} total={p.tempos.length} />}
                   {links.map((l) => (
                     <a
                       key={l.url}
