@@ -18,7 +18,7 @@ export default function NovoLembretePage({ searchParams }: { searchParams: Busca
   return (
     <div className="mx-auto max-w-xl">
       <Cabecalho titulo="Novo lembrete" />
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<p className="carregando text-sm text-cinza/60">Carregando...</p>}>
         <Carregar searchParams={searchParams} />
       </Suspense>
     </div>

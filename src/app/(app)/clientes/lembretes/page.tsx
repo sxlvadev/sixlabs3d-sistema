@@ -61,7 +61,7 @@ export default function LembretesPage() {
         fallback={
           <>
             <Cabecalho titulo="Lembretes" />
-            <p className="text-sm text-cinza/60">Carregando...</p>
+            <p className="carregando text-sm text-cinza/60">Carregando...</p>
           </>
         }
       >

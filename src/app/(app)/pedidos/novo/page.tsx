@@ -21,7 +21,7 @@ export default function NovoPedidoPage({ searchParams }: { searchParams: Promise
         </p>
         <h1 className="text-[26px] leading-tight font-extrabold tracking-tight md:text-3xl">Novo pedido</h1>
       </div>
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<p className="carregando text-sm text-cinza/60">Carregando...</p>}>
         <Carregar searchParams={searchParams} />
       </Suspense>
     </div>

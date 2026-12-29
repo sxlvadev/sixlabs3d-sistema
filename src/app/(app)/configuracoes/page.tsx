@@ -32,7 +32,7 @@ export default function ConfiguracoesPage() {
   return (
     <div className="mx-auto max-w-[1120px]">
       <Cabecalho titulo="Configurações" resumo="Usadas no custo, no preço sugerido, na fila e nos alertas" />
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<p className="carregando text-sm text-cinza/60">Carregando...</p>}>
         <CarregarConfiguracoes />
       </Suspense>
     </div>

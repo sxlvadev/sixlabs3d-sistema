@@ -140,7 +140,7 @@ export default function FilamentosPage() {
         fallback={
           <>
             <Cabecalho titulo="Filamentos" />
-            <p className="text-sm text-cinza/60">Carregando...</p>
+            <p className="carregando text-sm text-cinza/60">Carregando...</p>
           </>
         }
       >

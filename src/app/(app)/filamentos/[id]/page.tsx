@@ -68,7 +68,7 @@ export default function EditarFilamentoPage({ params }: { params: Promise<{ id: 
   return (
     <div className="mx-auto max-w-xl">
       <h1 className="mb-4 text-xl font-bold">Filamento</h1>
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<p className="carregando text-sm text-cinza/60">Carregando...</p>}>
         <Carregar params={params} />
       </Suspense>
     </div>

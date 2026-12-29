@@ -38,7 +38,7 @@ export default function FilaPage() {
         fallback={
           <>
             <Cabecalho titulo="Fila de impressão" />
-            <p className="text-sm text-cinza/60">Carregando...</p>
+            <p className="carregando text-sm text-cinza/60">Carregando...</p>
           </>
         }
       >

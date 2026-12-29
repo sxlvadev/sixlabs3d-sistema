@@ -124,19 +124,12 @@ body {
   to { clip-path: circle(var(--tema-raio) at var(--tema-x) var(--tema-y)); }
 }
 
-/* troca de tela (ViewTransition no layout interno): dissolve no lugar, sem bloquear cliques */
-::view-transition { pointer-events: none; }
-::view-transition-group(.tela) { animation: none; }
-::view-transition-old(.tela), ::view-transition-new(.tela) { animation-duration: 240ms; animation-timing-function: ease-in-out; }
-/* barras fixas ganham camada própria para o conteúdo não passar por cima delas na troca */
-.fixo-topo { view-transition-name: topo; }
-.fixo-base { view-transition-name: base; }
-.fixo-assistente { view-transition-name: assistente; }
-/* com janela aberta, card sendo arrastado ou durante a troca de tema, a página inteira muda como uma coisa só */
-main:has(dialog[open], .levantado), .trocando-tema :is(main, .fixo-topo, .fixo-base, .fixo-assistente) { view-transition-name: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-}
+/* troca de tela: o título entra na hora e o conteúdo surge suave quando chega.
+   Só opacidade, sem ViewTransition: ela animava duas vezes (Carregando e conteúdo) e travava no celular */
+main > div > :not(.cabecalho, h1, .conteudo), .conteudo > :not(.cabecalho) { animation: surgir 180ms ease-out; }
+/* em cargas rápidas o "Carregando..." nem chega a aparecer */
+main .carregando { animation: surgir 180ms ease-out 300ms backwards !important; }
+@keyframes surgir { from { opacity: 0; } }
 
 /* Kanban: o card "sai da mesa" ao ser pego */
 .levantado { transform: rotate(2deg) scale(1.03); box-shadow: 0 14px 30px rgb(0 0 0 / 0.28); border-radius: 0.5rem; animation: levantar 180ms ease-out; }

@@ -253,14 +253,14 @@ export default function Inicio() {
         aria-hidden
         className="pointer-events-none absolute -top-5 -right-4 -left-4 h-[220px] bg-[url(/marca/textura.svg)] bg-size-[96px] opacity-55 [mask-image:radial-gradient(ellipse_70%_100%_at_100%_0%,#000_0%,transparent_75%)] md:-top-8 md:-right-10 md:-left-10 dark:bg-[url(/marca/textura-escuro.svg)] dark:opacity-35"
       />
-      <div className="relative">
+      <div className="conteudo relative">
         <Suspense
           fallback={
             <>
               <Cabecalho titulo="Painel">
                 <BotaoNovo />
               </Cabecalho>
-              <p className="text-sm text-cinza/60">Carregando...</p>
+              <p className="carregando text-sm text-cinza/60">Carregando...</p>
             </>
           }
         >

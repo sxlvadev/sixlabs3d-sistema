@@ -164,7 +164,7 @@ async function Carregar({ params }: { params: Promise<{ id: string }> }) {
 export default function EditarPedidoPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="mx-auto max-w-[820px]">
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<p className="carregando text-sm text-cinza/60">Carregando...</p>}>
         <Carregar params={params} />
       </Suspense>
     </div>

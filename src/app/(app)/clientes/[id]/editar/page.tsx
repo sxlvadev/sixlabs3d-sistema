@@ -19,7 +19,7 @@ export default function EditarClientePage({ params }: { params: Promise<{ id: st
   return (
     <div className="mx-auto max-w-xl">
       <h1 className="mb-4 text-xl font-bold">Editar cliente</h1>
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<p className="carregando text-sm text-cinza/60">Carregando...</p>}>
         <Carregar params={params} />
       </Suspense>
     </div>

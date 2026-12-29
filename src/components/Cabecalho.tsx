@@ -15,7 +15,7 @@ export function Cabecalho({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="cabecalho mb-4 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         {antes && <p className="mb-1 text-xs font-semibold tracking-wider text-cinza/60 uppercase">{antes}</p>}
         <h1 className="text-[26px] leading-tight font-extrabold tracking-tight md:text-3xl">{titulo}</h1>

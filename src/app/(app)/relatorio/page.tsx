@@ -234,7 +234,7 @@ export default function RelatorioPage({ searchParams }: { searchParams: Promise<
         fallback={
           <>
             <Cabecalho titulo="Relatório" />
-            <p className="text-sm text-cinza/60">Carregando...</p>
+            <p className="carregando text-sm text-cinza/60">Carregando...</p>
           </>
         }
       >

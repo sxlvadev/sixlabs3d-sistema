@@ -55,7 +55,7 @@ export default function PedidosPage({ searchParams }: { searchParams: Promise<{ 
             <Cabecalho titulo="Pedidos">
               <BotaoNovo />
             </Cabecalho>
-            <p className="text-sm text-cinza/60">Carregando...</p>
+            <p className="carregando text-sm text-cinza/60">Carregando...</p>
           </>
         }
       >

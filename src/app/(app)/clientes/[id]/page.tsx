@@ -172,7 +172,7 @@ export default function FichaClientePage({ params }: { params: Promise<{ id: str
       <Link href="/clientes/lista" className="mb-2 inline-flex min-h-8 items-center gap-1 text-[13px] font-semibold text-cinza/60 hover:text-cinza">
         <ChevronLeft className="size-3.5" strokeWidth={2.5} aria-hidden /> Clientes
       </Link>
-      <Suspense fallback={<p className="text-sm text-cinza/60">Carregando...</p>}>
+      <Suspense fallback={<p className="carregando text-sm text-cinza/60">Carregando...</p>}>
         <Carregar params={params} />
       </Suspense>
     </div>

@@ -49,7 +49,7 @@ CNPJ 65.665.472/0001-09 · WhatsApp (98) 98771-0974 · sixlab3d@gmail.com · pag
 - Status de pedido muda só via RPC `mudar_status_pedido(p_pedido, p_status)` (Kanban e formulário); ela chama `baixar_filamento_pedido`, que desconta uma vez (flag). Editar itens depois da baixa não desconta de novo.
 - PDF do orçamento: route handler `pedidos/[id]/orcamento/route.ts` + `@react-pdf/renderer` (`Documento.tsx`, fonte Montserrat em `assets/fontes/`, logo PNG, inclui observações do pedido; QR do PIX fixo em `assets/pix-qr.png`, chave CNPJ, sem valor).
 - Dashboard (tela inicial `(app)/page.tsx`): operacional (em andamento, a receber, fila, orçamentos, alertas, entregas) + saldo do caixa + total faturado e nº de entregues no mês. Lucro, custo e margem só no Relatório. Faturamento = pedidos entregues no mês (`entregue_em`, fuso Fortaleza).
-- Transições: troca de tela pelo `<ViewTransition default="tela">` do layout interno; troca de tema em círculo (`SeletorTema`, classe `trocando-tema`); CSS das duas no `globals.css`. Animação do Kanban em `kanban/animacao.ts`.
+- Transições: troca de tela só com CSS (`surgir` no `globals.css`: o `Cabecalho` entra na hora e o resto da tela surge; não usar `<ViewTransition>`, travava no celular); troca de tema em círculo (`SeletorTema`, classe `trocando-tema`); Animação do Kanban em `kanban/animacao.ts`.
 - Apagar em cards: `components/Apagar.tsx` (lixeira + janela de confirmação); a ação devolve `{ erro? }`. Cliente com pedido não pode ser apagado (o banco recusa).
 - Migrações SQL em `supabase/migrations/`, rodadas no SQL Editor do painel.
 - No Windows PowerShell 5.1, não reescrever arquivos com `Get-Content`/`Set-Content` (estraga UTF-8).

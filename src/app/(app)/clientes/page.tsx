@@ -94,7 +94,7 @@ export default function ClientesPage() {
         fallback={
           <>
             <Cabecalho titulo="Clientes" />
-            <p className="text-sm text-cinza/60">Carregando...</p>
+            <p className="carregando text-sm text-cinza/60">Carregando...</p>
           </>
         }
       >

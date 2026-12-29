@@ -85,17 +85,19 @@ async function Carregar() {
 
 export default function KanbanPage() {
   return (
-    <Suspense
-      fallback={
-        <>
-          <Cabecalho titulo="Kanban">
-            <BotaoNovo />
-          </Cabecalho>
-          <p className="text-sm text-cinza/60">Carregando...</p>
-        </>
-      }
-    >
-      <Carregar />
-    </Suspense>
+    <div>
+      <Suspense
+        fallback={
+          <>
+            <Cabecalho titulo="Kanban">
+              <BotaoNovo />
+            </Cabecalho>
+            <p className="carregando text-sm text-cinza/60">Carregando...</p>
+          </>
+        }
+      >
+        <Carregar />
+      </Suspense>
+    </div>
   );
 }

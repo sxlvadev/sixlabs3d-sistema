@@ -109,7 +109,7 @@ export default function CaixaPage({ searchParams }: { searchParams: Promise<{ me
         fallback={
           <>
             <Cabecalho titulo="Caixa" />
-            <p className="text-sm text-cinza/60">Carregando...</p>
+            <p className="carregando text-sm text-cinza/60">Carregando...</p>
           </>
         }
       >
